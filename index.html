@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>見習放射師</title>
+<meta name="claude:search" content="手機網頁小遊戲：玩家扮演見習放射師，為虛構病人拍 X 光、選 CT 窗位並滑動切面，找出異常；拍不好或讓病人等太久會扣分。黃黑白三色的漫畫風斜切版面、剪報字標題與爆炸形對話框，影像全由程式產生。X-ray and CT radiographer mini game, spot the finding, educational browser game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap">
+<style>
+:root{--y:#ffe100;--k:#0b0b0b;--w:#fff;--cut:polygon(1.5% 8%,98% 0,100% 90%,3% 100%);--cut2:polygon(0 0,99% 6%,97.5% 100%,2% 93%)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+/* 底：黃色、網點、黑色斜切 */
+body{margin:0;font-synthesis:none;color:var(--k);color-scheme:light;font:16px/1.5 "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;overflow-x:clip;background:var(--y)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+ linear-gradient(162deg,var(--k) 0 13%,var(--w) 13% 14.2%,transparent 14.2%),
+ linear-gradient(162deg,transparent 80%,var(--w) 80% 81.2%,var(--k) 81.2%),
+ radial-gradient(circle,#0b0b0b 0 2.2px,transparent 2.6px) 0 0/13px 13px,var(--y)}
+[hidden]{display:none!important}
+h1,h2,p{margin:0}
+h2{font-weight:900;font-size:21px;line-height:1.25}
+.small{font-size:13px}
+#app{height:100%;max-width:980px;margin:auto;padding:12px 16px 16px}
+
+/* 剪報字標題 */
+h1{display:flex;align-items:center;gap:4px;font-family:"Dela Gothic One","Noto Sans TC","Microsoft JhengHei",sans-serif;font-weight:900;font-size:clamp(42px,13.5vw,62px);line-height:1}
+h1 span{padding:.1em .1em .14em;background:var(--w);color:var(--k);box-shadow:4px 4px 0 var(--k);transform:rotate(-6deg)}
+h1 span:nth-child(2){background:var(--k);color:var(--y);box-shadow:4px 4px 0 var(--w);transform:rotate(4deg) translateY(5px);font-size:.86em}
+h1 span:nth-child(3){background:var(--y);transform:rotate(-3deg) scale(1.08);border:3px solid var(--k)}
+h1 span:nth-child(4){background:var(--k);color:var(--w);box-shadow:4px 4px 0 var(--w);transform:rotate(7deg) translateY(-3px);font-size:.9em}
+h1 span:nth-child(5){transform:rotate(-4deg) translateY(4px)}
+
+/* 按鈕：斜切黑塊，主要按鈕為白底粗黑框 */
+button,.btn{position:relative;isolation:isolate;display:block;font:inherit;font-weight:900;font-size:17px;min-height:50px;border:0;padding:11px 18px;background:var(--w);color:var(--w);clip-path:var(--cut2);cursor:pointer;touch-action:manipulation;text-align:center;text-decoration:none}
+button::before,.btn::before{content:"";position:absolute;inset:3px;z-index:-1;background:var(--k);clip-path:var(--cut2)}
+.go{background:var(--k);color:var(--k);clip-path:var(--cut);min-height:60px;font-size:22px}
+.go::before{inset:5px;background:var(--w);clip-path:var(--cut)}
+button:active::before,.btn:active::before,.btn:hover::before,button:hover::before{background:var(--y)}
+button:hover,.btn:hover{color:var(--k)}
+button:disabled{color:#bbb;cursor:default}button:disabled::before{background:#444}
+:focus-visible{outline:3px solid var(--w);outline-offset:3px}
+button:focus-visible,.btn:focus-visible{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+
+/* 首頁與結束頁 */
+#intro,#end{min-height:100%;display:grid;gap:14px;align-content:center;max-width:460px;margin:auto}
+#end{padding-bottom:16px}
+.poster{position:relative;overflow:hidden;height:min(44vh,410px);background:var(--k);clip-path:polygon(0 4%,100% 0,97% 96%,3% 100%)}
+.poster canvas{position:absolute;inset:7px;width:calc(100% - 14px);height:calc(100% - 14px);object-fit:cover;object-position:50% 20%;clip-path:polygon(0 4%,100% 0,97% 96%,3% 100%)}
+.crew{display:flex;justify-content:space-around;position:absolute;inset:auto 0 0}
+.crew svg{width:29%;display:block;filter:grayscale(1) contrast(1.35)}
+#intro>p,#end>p.small,.note{background:var(--k);color:var(--w);padding:13px 20px;clip-path:polygon(0 3%,100% 0,98.5% 97%,1.5% 100%)}
+#intro>p{font-weight:700}#intro>p.small{font-weight:400}
+
+/* 遊戲畫面 */
+#play{height:100%;display:grid;grid-template-rows:auto auto minmax(200px,1fr) minmax(max-content,150px);gap:8px}
+.bar{display:flex;align-items:center;gap:8px;font-weight:900}
+.bar span{background:var(--w);color:var(--k);padding:5px 14px;clip-path:var(--cut2)}
+#pts{background:var(--y)}
+.bar button{margin-left:auto;min-height:44px;padding:6px 14px;font-size:15px}
+.pt{display:flex;gap:12px;align-items:center;position:relative;min-height:84px;background:var(--k);color:var(--w);padding:8px 16px 8px 10px;clip-path:polygon(0 5%,100% 0,98.5% 100%,1% 95%)}
+.pt p{font-size:15px;line-height:1.4}.pt h2{color:var(--y)}
+#face{flex:none;width:64px;height:64px;background:var(--y);clip-path:polygon(8% 0,100% 6%,92% 100%,0 92%)}
+#face svg{display:block;width:64px;height:64px;filter:grayscale(1) contrast(1.35)}
+/* 爆炸形對話框，蓋在病情文字上，不推動版面 */
+#talk{position:absolute;left:78px;right:6px;top:4px;bottom:4px;display:flex;align-items:center;gap:8px;background:var(--w);color:var(--k);padding:6px 26px 6px 30px;font-weight:900;font-size:18px;line-height:1.25;clip-path:polygon(0 52%,6% 38%,4% 8%,22% 13%,38% 0,56% 11%,78% 1%,84% 12%,100% 6%,96% 38%,100% 60%,95% 72%,98% 98%,76% 90%,58% 100%,40% 90%,18% 99%,14% 88%,3% 94%,6% 64%)}
+#cost{margin-left:auto;flex:none;font-size:22px;background:var(--k);color:var(--y);padding:0 8px;transform:rotate(-6deg)}
+#cost:empty{display:none}
+.film{position:relative}
+.film canvas{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;border:4px solid var(--k);outline:3px solid var(--w);outline-offset:-1px;touch-action:none;background:#000}
+.film canvas:focus-visible{outline-width:6px}
+.film canvas.on{animation:f .45s}
+@keyframes f{0%{filter:brightness(6)}100%{filter:none}}
+.film canvas.wig{animation:wig .34s infinite}
+@keyframes wig{0%,100%{transform:none}20%{transform:translate(-9px,3px) rotate(-2.5deg)}45%{transform:translate(8px,-4px) rotate(2deg)}70%{transform:translate(-5px,-3px) rotate(1.5deg)}}
+/* 病人亂動 */
+#still{position:absolute;inset:0;margin:auto;width:min(320px,98%);height:max-content;background:var(--k);color:var(--w);padding:40px 38px 42px;display:grid;gap:8px;text-align:center;clip-path:polygon(0 14%,14% 11%,20% 0,36% 8%,54% 0,68% 9%,88% 1%,89% 14%,100% 20%,95% 46%,100% 72%,90% 82%,91% 98%,70% 91%,52% 100%,36% 91%,16% 99%,12% 87%,0 82%,5% 52%)}
+#still h2{font-size:27px;color:var(--y);transform:rotate(-3deg)}
+#still .go{background:var(--y)}
+/* 大字喊話 */
+#shout{position:absolute;inset:0;margin:auto;width:max-content;max-width:100%;height:max-content;pointer-events:none;background:var(--y);color:var(--k);font:900 44px/1.1 "Dela Gothic One","Noto Sans TC","Microsoft JhengHei",sans-serif;padding:12px 34px 16px;border:5px solid var(--k);outline:4px solid var(--w);animation:shout .95s both}
+@keyframes shout{0%{transform:rotate(-14deg) scale(2.4);opacity:0}18%,75%{transform:rotate(-7deg) scale(1);opacity:1}100%{transform:rotate(-7deg) translateX(60%);opacity:0}}
+[inert]{opacity:.4}
+/* 換病人的斜切轉場 */
+#wipe{position:fixed;inset:-10% -60%;z-index:9;pointer-events:none;background:linear-gradient(108deg,transparent 0 12%,var(--w) 12% 17%,var(--k) 17% 74%,var(--w) 74% 78%,var(--y) 78% 88%,transparent 88%);transform:translateX(-110%)}
+#wipe.on{animation:wipe .62s cubic-bezier(.6,0,.3,1)}
+@keyframes wipe{0%{transform:translateX(-110%)}100%{transform:translateX(110%)}}
+
+#panel{display:grid;gap:8px;align-content:end}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#panel>div:not(.note,.row,.grid),#panel>p{background:var(--k);color:var(--w);padding:7px 18px;clip-path:polygon(0 2%,100% 0,99% 98%,1% 100%)}
+#panel label{font-weight:900;display:flex;justify-content:space-between}
+#dv,#sv{color:var(--y);font-size:20px;line-height:1.2}
+input[type=range]{appearance:none;-webkit-appearance:none;display:block;width:100%;height:44px;margin:0;background:linear-gradient(var(--w),var(--w)) center/100% 8px no-repeat;touch-action:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:42px;background:var(--y);border:4px solid var(--k);box-shadow:0 0 0 2px var(--w);transform:skewX(-12deg)}
+input[type=range]::-moz-range-thumb{width:26px;height:34px;border-radius:0;background:var(--y);border:4px solid var(--k);box-shadow:0 0 0 2px var(--w);transform:skewX(-12deg)}
+.ends{display:flex;justify-content:space-between;margin-top:-10px}
+.breath{height:24px;background:#444;position:relative;overflow:hidden}
+.breath i{position:absolute;inset:0;background:var(--w);transform-origin:0 50%;transform:scaleX(0)}
+.breath b{position:absolute;inset:0 0 0 85%;border-left:4px solid var(--k);background:repeating-linear-gradient(120deg,var(--y) 0 7px,#0b0b0b 7px 10px)}
+.cut{display:inline-block;background:var(--y);color:var(--k);padding:0 7px;font-weight:900}
+
+#rank{font-weight:900;font-size:29px;line-height:1.2;text-wrap:balance;background:var(--k);color:var(--y);padding:14px 22px;clip-path:var(--cut);transform:rotate(-2deg)}
+#sum{background:var(--w);justify-self:start;padding:4px 26px 8px 18px;font-weight:900;clip-path:polygon(0 0,100% 5%,93% 100%,2% 95%)}
+.score{font:900 76px/1 "Dela Gothic One","Noto Sans TC",sans-serif}
+.res{display:grid;gap:7px}
+.res div{display:grid;grid-template-columns:48px minmax(0,1fr) 46px;gap:12px;align-items:center;background:var(--k);color:var(--w);padding:7px 18px 7px 12px;font-size:15px;line-height:1.4;clip-path:polygon(0 4%,100% 0,98.5% 100%,1% 96%)}
+.res svg{width:48px;height:48px;display:block;filter:grayscale(1) contrast(1.35)}
+.res strong{text-align:right;font-size:22px;color:var(--y)}
+@media(min-width:760px){#play{grid-template:auto auto 1fr/minmax(0,1.2fr) minmax(0,1fr);column-gap:28px}.bar{grid-column:1/3}.film{grid-row:2/4}.pt,#panel{grid-column:2}.pt{grid-row:2}#panel{grid-row:3;align-content:start}}
+@media(prefers-reduced-motion:reduce){.film canvas.on,.film canvas.wig,#wipe.on{animation:none}#shout{animation:none;transform:rotate(-7deg)}}
+</style>
+</head>
+<body>
+<div id="wipe" aria-hidden="true"></div>
+<main id="app">
+  <section id="intro">
+    <h1 aria-label="見習放射師"><span aria-hidden="true">見</span><span aria-hidden="true">習</span><span aria-hidden="true">放</span><span aria-hidden="true">射</span><span aria-hidden="true">師</span></h1>
+    <div class="poster"><canvas id="hero" width="480" height="600" role="img" aria-label="模擬的手部 X 光片"></canvas><div class="crew" id="crew"></div></div>
+    <p>病人在等你。拍出清楚的 X 光和 CT，再找出哪裡不對勁。拍不好、讓人等太久，都會扣分。</p>
+    <button class="go" id="quick">快速班：4 位病人</button>
+    <button id="full">完整值班：10 位病人</button>
+    <p class="small">病人與影像皆為電腦模擬，僅供教育用途，不能作為醫療診斷。</p>
+  </section>
+
+  <section id="play" hidden>
+    <div class="bar"><span id="count"></span><span id="pts"></span><button id="mute" aria-pressed="false">音效：開</button></div>
+    <div class="pt"><div id="face"></div><div><h2 id="who"></h2><p id="why"></p></div><div id="talk" aria-hidden="true" hidden><span id="line"></span><b id="cost"></b></div></div>
+    <div class="film" id="film"><canvas id="c" width="480" height="600" tabindex="0" aria-label="影像。用方向鍵移動準星，按 Enter 標記"></canvas>
+      <div id="still" role="alertdialog" aria-labelledby="stillt" hidden><h2 id="stillt"></h2><p>現在拍，影像會糊掉。</p><button class="go" id="stay">請不要動！</button></div></div>
+    <div id="panel"></div>
+  </section>
+
+  <section id="end" hidden>
+    <p id="rank"></p>
+    <p id="sum"><span class="score" id="total"></span> / 100 分</p>
+    <a class="btn go" href="https://rad.ctust.edu.tw/" target="_blank" rel="noopener">認識醫學影像暨放射科學系</a>
+    <a class="btn" href="https://oaic.ctust.edu.tw/" target="_blank" rel="noopener">查看中臺科技大學招生資訊</a>
+    <div class="res" id="res"></div>
+    <p class="note">真實工作中，安全永遠優先：核對身分、確認是否懷孕、取下金屬物品，都不能為了趕時間而省略。放射師負責安全地拍出高品質影像，影像的判讀與診斷由醫師進行。</p>
+    <button id="again">再值一次班</button>
+    <p class="small">病人與影像皆為電腦模擬，僅供教育用途，不能作為醫療診斷。</p>
+  </section>
+</main>
+<script>
+/* 虛擬人體與成像。只提供 Body，不碰畫面與遊戲流程。
+   X 光座標 100 x 125，輸出 480 x 600；CT 輸出 256 x 256 的 HU 值。
+   所有影像都由程式計算產生，沒有使用任何真實病人的資料。 */
+const Body = (() => {
+  const W = 480, H = 600, S = 4.8, N = W * H;
+
+  /* ==================== 共用小工具 ==================== */
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const buf = () => new Float32Array(N);
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const gauss = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 1.73;
+
+  /* 關鍵格內插：key(z, [[z0, 值], [z1, 值]...])，值可以是數字或 (巢狀) 陣列 */
+  function mix(a, b, t) {
+    return typeof a === 'number' ? a + (b - a) * t : a.map((v, i) => mix(v, b[i], t));
+  }
+  function key(z, k) {
+    if (z <= k[0][0]) return k[0][1];
+    for (let i = 1; i < k.length; i++) if (z <= k[i][0]) {
+      const t = (z - k[i - 1][0]) / (k[i][0] - k[i - 1][0]);
+      return mix(k[i - 1][1], k[i][1], t * t * (3 - 2 * t));
+    }
+    return k[k.length - 1][1];
+  }
+
+  /* 只保留最近用過的幾份結果，避免 50 題把手機記憶體塞滿 */
+  function cached(make, max) {
+    const m = new Map();
+    return k => {
+      let v = m.get(k);
+      if (v) m.delete(k);
+      else { if (m.size >= max) m.delete(m.keys().next().value); v = make(k); }
+      m.set(k, v); return v;
+    };
+  }
+
+  /* 平滑的亂數場，用來做骨小樑與組織的紋理，範圍約 -1 ~ 1 */
+  function lattice(x, y, s) {
+    const n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453;
+    return (n - Math.floor(n)) * 2 - 1;
+  }
+  function noise(x, y, s = 0) {
+    const i = Math.floor(x), j = Math.floor(y);
+    let u = x - i, v = y - j;
+    u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+    const a = lattice(i, j, s), b = lattice(i + 1, j, s), c = lattice(i, j + 1, s), d = lattice(i + 1, j + 1, s);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+
+  /* 兩次方框模糊，近似高斯；r 為像素 */
+  function boxBlur(a, w, h, r) {
+    if (r < 1) return a;
+    const t = new Float32Array(w * h), n = 2 * r + 1;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let y = 0; y < h; y++) {
+        const o = y * w; let s = 0;
+        for (let x = -r; x <= r; x++) s += a[o + clamp(x, 0, w - 1)];
+        for (let x = 0; x < w; x++) { t[o + x] = s / n; s += a[o + Math.min(w - 1, x + r + 1)] - a[o + Math.max(0, x - r)]; }
+      }
+      blurV(t, r, a, w, h);
+    }
+    return a;
+  }
+  function blurV(a, r, out, w = W, h = H) {
+    const n = 2 * r + 1;
+    for (let x = 0; x < w; x++) {
+      let s = 0;
+      for (let y = -r; y <= r; y++) s += a[clamp(y, 0, h - 1) * w + x];
+      for (let y = 0; y < h; y++) { out[y * w + x] = s / n; s += a[Math.min(h - 1, y + r + 1) * w + x] - a[Math.max(0, y - r) * w + x]; }
+    }
+    return out;
+  }
+  const blur = (b, r) => boxBlur(b, W, H, Math.round(r * S));
+
+  /* 骨小樑紋理：只算一次，沿 y 方向稍微拉長 */
+  let trabecula;
+  function bonePattern() {
+    if (trabecula) return trabecula;
+    trabecula = buf();
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++)
+      trabecula[j * W + i] = noise(i / 2.6, j / 5, 1) * .6 + noise(i / 5 + j / 9, j / 5, 2) * .5;
+    return trabecula;
+  }
+
+  /* ==================== X 光：畫出「吸收量」 ==================== */
+  /* 在範圍內逐點累加 fn(x, y, 索引)，座標為 100 x 125 */
+  function each(b, x0, y0, x1, y1, fn) {
+    x0 = clamp(x0 * S | 0, 0, W); x1 = clamp(x1 * S | 0, -1, W - 1);
+    y0 = clamp(y0 * S | 0, 0, H); y1 = clamp(y1 * S | 0, -1, H - 1);
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const p = j * W + i; b[p] = fn(i / S, j / S, p, b[p]); }
+  }
+
+  /* 錐狀管：pts=[x,y,半徑]，用於軟組織、肋骨、血管。hollow 為中空比例；max 表示取最大值不累加 */
+  function tube(b, pts, k, hollow = 0, max = false) {
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), m = Math.max(...pts.map(p => p[2])) + 1;
+    each(b, Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m, (px, py, i, old) => {
+      let u = 1, R = 0;
+      for (let n = 0; n < pts.length - 1; n++) {
+        const a = pts[n], c = pts[n + 1], vx = c[0] - a[0], vy = c[1] - a[1];
+        const t = clamp(((px - a[0]) * vx + (py - a[1]) * vy) / (vx * vx + vy * vy || 1), 0, 1);
+        const r = a[2] + (c[2] - a[2]) * t, q = Math.hypot(px - a[0] - vx * t, py - a[1] - vy * t) / r;
+        if (q < u) { u = q; R = r; }
+      }
+      if (!R) return old;
+      let v = 2 * R * Math.sqrt(1 - u * u);
+      if (hollow && u < hollow) v -= 1.35 * R * Math.sqrt(hollow * hollow - u * u);
+      return max ? Math.max(old, v * k) : old + v * k;
+    });
+  }
+
+  /* 用 canvas 畫任意形狀，柔邊後乘上 k 累加；回傳 0~1 遮罩 */
+  function mask(b, draw, k, soft = 0) {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.scale(S, S); g.fillStyle = g.strokeStyle = '#fff'; draw(g);
+    const d = g.getImageData(0, 0, W, H).data, t = buf();
+    for (let i = 0; i < N; i++) t[i] = d[i * 4 + 3] / 255;
+    blur(t, soft);
+    for (let i = 0; i < N; i++) b[i] += t[i] * k;
+    return t;
+  }
+  const oval = (x, y, a, c, r = 0) => g => { g.beginPath(); g.ellipse(x, y, a, c, r, 0, 7); g.fill(); };
+  const letter = (x, y) => g => { g.font = '900 8px Arial'; g.fillText('R', x, y); };
+  /* 通過各邊中點的平滑封閉曲線 */
+  function smoothPath(g, q) {
+    const n = q.length;
+    g.beginPath(); g.moveTo((q[n - 1][0] + q[0][0]) / 2, (q[n - 1][1] + q[0][1]) / 2);
+    q.forEach((a, i) => { const c = q[(i + 1) % n]; g.quadraticCurveTo(a[0], a[1], (a[0] + c[0]) / 2, (a[1] + c[1]) / 2); });
+    g.fill();
+  }
+
+  /* 長骨。p 近端、q 遠端；w 為 [位置 0~1, 半寬]。
+     皮質骨 (外殼) 密、骨髓腔疏，兩端是薄殼加骨小樑，所以邊緣會比中間白。
+     e0/e1：兩端關節面的形狀，輸入 -1~1 的橫向位置，輸出往內縮的距離。
+     cut：骨折 {t 位置, slope 斜度, gap 縫寬, along/side 位移, rot 旋轉, split 遠端再縱裂}。
+     pieces：把骨頭依影像座標切成幾塊各自移動 [{keep(x, y) > 0 為保留, dx, dy}]。 */
+  const CORTEX = [[0, .09], [.22, .24], [.5, .36], [.78, .24], [1, .09]];
+  const MARROW = [[0, .62], [.2, .34], [.5, .17], [.8, .34], [1, .62]];
+  function longBone(b, p, q, w, o = {}) {
+    const { k = .5, e0 = u => .5 * (1 - u * u), e1 = u => 0, bow = 0, cut, pieces } = o;
+    const L = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / L, uy = (q[1] - p[1]) / L;
+    const tex = bonePattern(), m = Math.max(...w.map(v => v[1])) + 3;
+    /* 查表比每個像素內插快很多 */
+    const LUT = 128, tab = f => Float32Array.from({ length: LUT + 1 }, (_, i) => key(i / LUT, f)), TW = tab(w), TC = tab(CORTEX), TM = tab(MARROW);
+    const edge = d => cut.t * L + cut.slope * d + .4 * noise(d * 1.7, 3) + .15 * Math.sin(d * 7);
+    const sample = (a, d, i, limit) => {
+      const t = a / L; if (t < -.1 || t > 1.1) return 0;
+      const n = clamp(t * LUT | 0, 0, LUT), r = TW[n];
+      d -= bow * Math.sin(Math.PI * clamp(t, 0, 1));
+      const u = d / r; if (u <= -1 || u >= 1) return 0;
+      const end = Math.min(a - e0(u), L - e1(u) - a); if (end <= 0) return 0;
+      const h = 1 - TC[n], outer = Math.sqrt(1 - u * u), inner = Math.abs(u) < h ? Math.sqrt(h * h - u * u) : 0;
+      let v = outer - inner + inner * TM[n] * (1 + .38 * tex[i]);
+      v += .3 * outer * Math.exp(-end / .45);                                                          // 關節面下的薄骨板
+      return v * Math.min(1, end / .3) * clamp(limit / .2, 0, 1);
+    };
+    each(b, Math.min(p[0], q[0]) - m, Math.min(p[1], q[1]) - m, Math.max(p[0], q[0]) + m, Math.max(p[1], q[1]) + m, (x, y, i, old) => {
+      const dx = x - p[0], dy = y - p[1], a = dx * ux + dy * uy, d = dy * ux - dx * uy;
+      if (pieces) {
+        for (const c of pieces) { const X = dx - c.dx, Y = dy - c.dy; old += k * sample(X * ux + Y * uy, Y * ux - X * uy, i, c.keep(x - c.dx, y - c.dy)); }
+        return old;
+      }
+      if (!cut) return old + k * sample(a, d, i, 1);
+      let v = sample(a, d, i, edge(d) - cut.gap - a);
+      const c = Math.cos(cut.rot), s = Math.sin(cut.rot), a1 = a - cut.t * L - cut.along, d1 = d - cut.side;
+      const a2 = a1 * c + d1 * s + cut.t * L, d2 = d1 * c - a1 * s;
+      if (!cut.split || Math.abs(d2 - .5 * noise(a2 * .9, 8)) > cut.split) v += sample(a2, d2, i, a2 - edge(d2) - cut.gap);
+      return old + k * v;
+    });
+  }
+
+  /* 腕骨、跗骨等不規則骨：外緣一圈較白，中間是骨小樑 */
+  function blockBone(b, pts, k = .5, crack) {                    // crack=[x0, y0, x1, y1, 半寬]：骨裂的黑線
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const x0 = Math.floor((Math.min(...xs) - 1) * S), y0 = Math.floor((Math.min(...ys) - 1) * S);
+    const w = Math.ceil((Math.max(...xs) + 1) * S) - x0, h = Math.ceil((Math.max(...ys) + 1) * S) - y0;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.translate(-x0, -y0); g.scale(S, S); g.fillStyle = '#fff';
+    g.beginPath(); for (const [x, y] of curve(pts)) g.lineTo(x, y); g.fill();
+    const d = g.getImageData(0, 0, w, h).data, m = new Float32Array(w * h);
+    for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] / 255;
+    const soft = boxBlur(m.slice(), w, h, 3), tex = bonePattern();
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const X = x + x0, Y = y + y0, i = y * w + x; if (!m[i] || X < 0 || Y < 0 || X >= W || Y >= H) continue;
+      if (crack && Math.abs((Y / S - crack[1]) * (crack[2] - crack[0]) - (X / S - crack[0]) * (crack[3] - crack[1])) / Math.hypot(crack[2] - crack[0], crack[3] - crack[1]) + .12 * noise(X / 4, Y / 4) < crack[4]) continue;
+      b[Y * W + X] += k * m[i] * (.6 + .1 * tex[Y * W + X] + .75 * Math.max(0, 1 - soft[i]));
+    }
+  }
+
+  /* 各種長骨的外形：依半寬 r 縮放 */
+  const scaleW = (r, w) => w.map(([t, v]) => [t, v * r]);
+  const PHALANX = r => scaleW(r, [[0, .98], [.08, 1], [.24, .76], [.52, .6], [.78, .66], [.92, .83], [1, .78]]);
+  const TUFT = r => scaleW(r, [[0, 1], [.12, .96], [.35, .6], [.68, .42], [.88, .62], [1, .55]]);
+  const META = r => scaleW(r, [[0, 1], [.08, .97], [.25, .68], [.5, .56], [.74, .68], [.9, .98], [1, .92]]);
+  const condyle = r => u => r * .75 * (1 - Math.sqrt(1 - u * u)) + .3 * Math.exp(-u * u * 12);
+  const ball = r => u => r * (1 - Math.sqrt(1 - u * u));
+
+  /* 腕骨 (手部座標)。T 可把同一組骨頭搬到前臂片上 */
+  const CARPALS = [
+    [[34.3, 91.5], [36.6, 88.6], [40, 89.6], [40.4, 94.4], [37.5, 97], [34.4, 95.4]],                    // 大多角骨
+    [[40.6, 88.2], [44.8, 88], [45.2, 92.4], [43, 95], [40.9, 92.6]],                                     // 小多角骨
+    [[45.8, 88.8], [51.4, 88.6], [52.2, 93], [51.6, 99], [47.4, 99.8], [45.4, 95]],                       // 頭狀骨
+    [[52.4, 88.6], [61.4, 88.8], [61.2, 92.6], [57, 98], [52.8, 98.6], [52.8, 93]],                       // 鉤狀骨
+    [[40.6, 95.8], [44.6, 95], [46, 99.6], [45, 105], [40.6, 107], [37.4, 104], [38, 98.6]],              // 舟狀骨
+    [[46.2, 100.8], [51.8, 100], [53.2, 103.4], [51.6, 108], [46.6, 108.2], [45.4, 104.8]],               // 月狀骨
+    [[53.6, 99.8], [58.6, 97.6], [61.2, 100.4], [59, 105], [54.2, 105.2]]                                 // 三角骨
+  ];
+  /* 各自往中心縮一點，骨頭之間才看得到關節縫 */
+  function shrink(c, f) {
+    const mx = c.reduce((s, p) => s + p[0], 0) / c.length, my = c.reduce((s, p) => s + p[1], 0) / c.length;
+    return c.map(([x, y]) => [mx + (x - mx) * f, my + (y - my) * f]);
+  }
+  function carpals(b, k, T = p => p, crack) {                     // crack 只作用在舟狀骨 (第 5 塊)
+    CARPALS.forEach((c, i) => blockBone(b, shrink(c, .94).map(T), k, i === 4 ? crack : null));
+    blockBone(b, [[56, 101], [59, 100.6], [59.6, 103.6], [56.6, 104.2]].map(T), k * .4);                  // 豆狀骨，疊在三角骨上
+  }
+  /* 橈骨遠端關節面：左側 (拇指側) 的莖突較長 */
+  const radiusEnd = z => u => z * (1.5 * (1 - u * u) + .9 * (u + 1) + 1.6 * u ** 8);
+  const ulnaEnd = z => u => z * (1.8 * u ** 6 + 1.6 / (1 + Math.exp((u - .55) * 14)));
+
+  /* 個體差異：以 (cx, cy) 為準伸縮手指或腳趾，靠近腕部 (踝部) 漸漸不變 */
+  const warper = (v, cx, cy) => v ? ([x, y]) => { const t = clamp((cy - y) / 20, 0, 1); return [cx + (x - cx) * (1 + (v[0] - 1) * t), cy + (y - cy) * (1 + (v[1] - 1) * t)]; } : p => p;
+  /* 脫位：第 i 指從第 n 節起整段移開 */
+  const shifter = (j, F) => (i, n, p) => {
+    if (!j || i !== j.i || n < j.n) return p;
+    const o = F[i][j.n], c = Math.cos(j.rot), s = Math.sin(j.rot), x = p[0] - o[0], y = p[1] - o[1];
+    return [o[0] + x * c - y * s + j.dx, o[1] + x * s + y * c + j.dy];
+  };
+  const wire = (m, x0, y0, x1, y1, w, k = .9) => mask(m, g => { g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }, k);
+
+  /* ---------- 手：右手掌心朝下，拇指在影像左側 ----------
+     o = {v 體型, cuts {'指,節': 骨折}, joint 脫位, scaphoid 舟狀骨裂縫, needle 斷針} */
+  function hand(o = {}) {
+    const s = buf(), b = buf(), m = buf();
+    const warp = warper(o.v, 48, 88), F = [        // 掌骨底 → 掌指關節 → 指間關節 → 指尖
+      [[42.4, 87.4], [37, 60], [33, 40], [31, 27.5], [29.3, 17.5]],
+      [[48.4, 87.6], [48, 57], [48, 35], [48, 21], [48, 10.5]],
+      [[54.2, 87.8], [58, 60], [62, 40], [64.5, 27], [66.6, 17]],
+      [[59.6, 87.6], [67, 66], [73, 50], [76.8, 40.5], [79.6, 31.5]],
+      [[33.6, 90.4], [23, 77.4], [15, 64], [9.8, 52.5]]].map(f => f.map(warp));
+    const move = shifter(o.joint, F);
+    F.forEach((f, i) => tube(s, f.map((p, n) => move(i, n - 1, p)).map(([x, y], n) => [x, y, n === 0 ? 9 : n === 1 ? (i === 4 ? 7 : 7.6) : (i === 3 ? 4.6 : 5.4) - (n - 2) * .35]), .17, 0, true));
+    tube(s, [[49, 84, 15], [49, 100, 14], [50, 130, 14]], .12, 0, true); blur(s, .9);
+    F.forEach((f, i) => {
+      const z = i === 3 ? .84 : i === 1 ? 1.04 : 1, thumb = i === 4, last = f.length - 2;
+      f.slice(0, -1).forEach((a, n) => {
+        a = move(i, n, a);
+        const c = move(i, n, f[n + 1]), L = Math.hypot(c[0] - a[0], c[1] - a[1]), at = d => [a[0] + (c[0] - a[0]) * d / L, a[1] + (c[1] - a[1]) * d / L];
+        const r = z * (n === 0 ? 3.35 : n === last ? (thumb ? 2.9 : 2.3) : n === 1 ? 3.1 : 2.65);
+        const p = at(n === 0 ? .3 : .55), q = at(n === last ? L : L - .55);
+        if (n === last) longBone(b, p, q, TUFT(r), { k: .48, e1: ball(r * .55), cut: o.cuts && o.cuts[i + ',' + n] });
+        else longBone(b, p, q, n === 0 ? META(r) : PHALANX(r), {
+          k: .54, e1: n === 0 ? ball(r) : condyle(r), e0: n === 0 ? u => .2 + .3 * u * u : undefined, bow: n === 0 ? .4 : 0,
+          cut: o.cuts && o.cuts[i + ',' + n]
+        });
+      });
+    });
+    blockBone(b, [[26.6, 77.2], [28.4, 76.4], [29, 78.4], [27, 79.2]].map(warp), .25);                              // 拇指種子骨
+    carpals(b, .5, undefined, o.scaphoid);
+    longBone(b, [46, 150], [44.6, 107], [[0, 5], [.5, 5.4], [.72, 6.6], [.9, 8.8], [1, 8.4]], { k: .56, e1: radiusEnd(1) });
+    longBone(b, [61, 150], [58.6, 108.4], [[0, 3.6], [.6, 3.6], [.85, 4], [.95, 4.6], [1, 4.2]], { k: .52, e1: ulnaEnd(1) });
+    if (o.needle) wire(m, ...o.needle, .55);
+    mask(m, letter(10, 112), 1);
+    return { ...limb(s, b, m), place: (i, x, y) => move(i, 99, warp([x, y])) };
+  }
+  /* 四肢：軟組織越厚越接近飽和，再加上骨頭與金屬 */
+  function limb(s, b, m, soft = .46) {
+    blur(b, .21);
+    const L = buf();
+    for (let i = 0; i < N; i++) L[i] = soft * s[i] / (s[i] + 1.3) + b[i] * .92 + m[i] * 2;
+    return { s, L };
+  }
+
+  /* ---------- 前臂：右前臂，遠端 (手腕) 在上，橈骨在影像左側 ----------
+     o = {radius / ulna 骨折, glass 碎玻璃多邊形, w 骨頭粗細} */
+  function forearm(o = {}) {
+    const s = buf(), b = buf(), m = buf();
+    tube(s, [[47, -12, 27], [47, 8, 24], [47, 30, 20.5], [48, 52, 21], [49, 85, 25.5], [50, 135, 30]], .1, 0, true);
+    tube(s, [[30, 2, 9], [14, -14, 8]], .17, 0, true); blur(s, .9);
+    const w = o.w || 1, Z = 1.24, T = ([x, y]) => [(x - 45) * Z + 39, (y - 108.6) * Z + 28.4];
+    carpals(b, .5, T);
+    const near = [[42.4, 87], [48.4, 87], [54.4, 87], [60, 87]].map(T);
+    near.forEach(([x, y]) => longBone(b, [x, y], [x, y - 30], META(4.1), { k: .5 }));
+    longBone(b, [41, 160], [37.6, 25.6], [[0, 5.8], [.5, 5.8], [.7, 6.1], [.8, 7], [.9, 9.4], [.96, 10.6], [1, 10.2]].map(([t, r]) => [t, r * w]),
+      { k: .6, e1: radiusEnd(1.2), bow: -1.6, cut: o.radius });
+    longBone(b, [64, 160], [56, 29], [[0, 5.6], [.5, 5.1], [.8, 4.4], [.93, 4.9], [.97, 5.4], [1, 5]].map(([t, r]) => [t, r * w]), { k: .58, e1: ulnaEnd(1.2), bow: 1.4, cut: o.ulna });
+    for (const p of o.glass || []) {                                                                     // 玻璃：有稜角，比金屬淡，邊緣稍亮
+      const path = g => { g.beginPath(); for (const [x, y] of p) g.lineTo(x, y); g.closePath(); };
+      mask(m, g => { path(g); g.fill(); }, .14); mask(m, g => { path(g); g.lineWidth = .4; g.stroke(); }, .07);
+    }
+    mask(m, letter(8, 116), 1);
+    return limb(s, b, m);
+  }
+
+  /* ---------- 足部：右腳背側朝上，大拇趾在影像左側 ---------- */
+  const TOES = [                                   // 蹠骨底、蹠骨頭、各趾節關節、趾尖
+    [[36.4, 77], [29.4, 44.4], [27.6, 25.6], [27, 12.5]],
+    [[43.4, 74.6], [41, 40], [40.6, 26.4], [40.4, 19.6], [40.3, 13]],
+    [[50, 76], [51, 42.6], [51, 30.4], [51, 24.6], [51, 18.6]],
+    [[56.6, 78.6], [60, 46.6], [61, 35.4], [61.3, 30.4], [61.4, 25]],
+    [[62.6, 82.6], [69, 52], [70.6, 41.8], [71.1, 37.4], [71.3, 32.4]]];
+  /* o = {v 體型, cuts 骨折, joint 脫位, nail 鐵釘, callus 骨痂} */
+  function foot(o = {}) {
+    const s = buf(), b = buf(), m = buf();
+    const warp = warper(o.v, 48, 80), P = TOES.map(f => f.map(warp)), move = shifter(o.joint, P);
+    P.forEach((f, i) => tube(s, f.slice(1).map((p, n) => move(i, n, p)).map(([x, y], n) => [x, y, i ? 5.5 - n * .15 : 8 - n * .4]), .17, 0, true));
+    tube(s, [[31, 50, 11], [37, 74, 13], [41, 100, 15], [44, 135, 18]], .13, 0, true);
+    tube(s, [[62, 56, 12], [59, 78, 14], [56, 104, 15], [52, 135, 17]], .13, 0, true);
+    tube(s, [[47, 54, 14], [48, 80, 18], [49, 130, 20]], .115, 0, true); blur(s, 1);
+    P.forEach((f, i) => f.slice(0, -1).forEach((a, n) => {
+      a = move(i, n, a);
+      const c = move(i, n, f[n + 1]), last = f.length - 2, L = Math.hypot(c[0] - a[0], c[1] - a[1]), at = d => [a[0] + (c[0] - a[0]) * d / L, a[1] + (c[1] - a[1]) * d / L];
+      const r = i ? [3.1, 2.4, 2, 1.8][n] : [5.2, 4.7, 4][n];
+      const p = at(n ? .5 : .2), q = at(n === last ? L : L - .5);
+      if (n === last) longBone(b, p, q, TUFT(r), { k: .48, e1: ball(r * .6), cut: o.cuts && o.cuts[i + ',' + n] });
+      else longBone(b, p, q, n ? PHALANX(r) : META(r), { k: n ? .51 : .55, e1: n ? condyle(r) : ball(r), e0: n ? undefined : u => .2, bow: n ? 0 : i === 0 ? -.5 : .4, cut: o.cuts && o.cuts[i + ',' + n] });
+    }));
+    [
+      [[31, 78.4], [39.4, 77.2], [40.4, 85], [38.8, 93], [32.4, 92.6], [30, 85]],                                  // 內側楔狀骨
+      [[40.2, 75], [46.6, 75], [46.4, 84], [44.6, 91.6], [40.6, 91.4]],                                            // 中間楔狀骨
+      [[47, 76.4], [53.4, 77.4], [53.6, 86], [50.4, 93], [45.8, 92.2]],                                            // 外側楔狀骨
+      [[54.4, 79.6], [65.4, 84], [66.6, 94], [61.4, 102.4], [53.6, 101], [52, 93]],                                // 骰骨
+      [[31, 95.6], [37.6, 93.6], [48, 93.2], [52.4, 96.4], [50, 102], [42, 103.6], [33.6, 103]],                   // 舟狀骨
+      [[34.4, 105], [43, 104.4], [51, 103.4], [54, 112], [54, 140], [32, 140], [33, 113]],                         // 距骨
+      [[55, 103.4], [61.4, 103.8], [66.6, 112], [68, 140], [52.6, 140], [54, 113]]                                     // 跟骨
+    ].forEach(p => blockBone(b, shrink(p, .96), .5));
+    blockBone(b, [[62.4, 81], [68.6, 85.6], [69, 90], [64.4, 87]], .3);                                            // 第五蹠骨粗隆
+    for (const x of [27.6, 33]) blockBone(b, [[x - 1.6, 48.4], [x + 1.6, 48.4], [x + 1.6, 52.4], [x - 1.6, 52.4]], .15);    // 種子骨
+    if (o.nail) wire(m, 44.8, 63.6, 48.4, 55.4, 1.15);                                                             // 鐵釘
+    if (o.callus) {                                                                                                // 疲勞性骨折：骨幹外圍的骨痂與硬化
+      const [x, y] = o.callus; mask(b, oval(x, y, 3.1, 6.6, .07), .13, .5); mask(b, oval(x, y, 2, 4, .07), .16, .5);
+    }
+    mask(m, letter(8, 116), 1);
+    return { ...limb(s, b, m), place: (i, x, y) => move(i, 99, warp([x, y])) };
+  }
+
+  /* ---------- 膝部：右膝正面，腓骨 (外側) 在影像左側，內側在影像右側 ----------
+     o = {plateau 外側脛骨平台骨折, worn 內側關節退化, w 粗細} */
+  function knee(o = {}) {
+    const s = buf(), b = buf(), m = buf(), w = o.w || 1, worn = o.worn || 0;
+    tube(s, [[50, -12, 36], [50, 25, 33], [50, 60, 31.5], [49, 82, 28], [49, 135, 27]], .085, 0, true); blur(s, 1);
+    const wide = p => p.map(([t, r]) => [t, r * w]), medial = v => 1 / (1 + Math.exp(-v * 9));           // 0 外側 → 1 內側
+    const spur = u => 9 * Math.max(0, Math.abs(u) - .8) ** 1.4;
+    /* 股骨：往下畫，橫向位置 u > 0 是影像左側；中間是髁間窩 */
+    longBone(b, [51, -70], [50, 60], wide([[0, 8.5], [.55, 8.6], [.72, 10.5], [.84, 16.5], [.92, 21.5], [.97, 21.8], [1, 21]]),
+      { k: .5, e1: u => 2 - worn * 2.6 * medial(-u) + 7 * Math.exp(-((u / .2) ** 2)) + 7 * Math.max(0, Math.abs(u) - .62) ** 1.5 + (worn ? 0 : spur(u)) });
+    /* 脛骨：往上畫，u > 0 是影像右側；中間兩個小尖是髁間隆起 */
+    const tibia = { k: .54, e1: u => 2 - worn * 2.2 * medial(u) - 2.6 * Math.exp(-(((Math.abs(u) - .11) / .07) ** 2)) + (worn ? 0 : spur(u)) };
+    if (o.plateau) {                                                                                     // 外側平台裂開、往外並往下陷
+      const f = (x, y) => (x - 41.5) + (y - 61) * .5 + .7 * noise(y * .5, 5);
+      tibia.pieces = [{ keep: (x, y) => f(x, y) - .2, dx: 0, dy: 0 }, { keep: (x, y) => -f(x, y) - .2, dx: -1.5, dy: 2.6 }];
+    }
+    longBone(b, [49, 190], [50, 62], wide([[0, 8], [.6, 8.2], [.78, 10], [.9, 17.5], [.965, 21.4], [1, 21]]), tibia);
+    longBone(b, [26.5, 180], [27.5, 75], wide([[0, 3.6], [.8, 3.4], [.92, 4.6], [.97, 5.2], [1, 4.4]]), { k: .42, e1: u => 2.4 * u * u });
+    mask(b, oval(50.5, 40, 10.5 * w, 11 * w), .08, .7);                                                   // 髕骨，疊在股骨上
+    if (worn) {                                                                                          // 骨刺與關節面下硬化
+      for (const [x, y, q, d] of [[70.6, 58.8, 1, -1], [70.6, 63.4, 1, 1], [29.6, 56.2, -1, -1], [29.6, 65.6, -1, 1]])
+        blockBone(b, [[x - q * 2.6, y - 1.4], [x + q * .8, y - .9 + d * .3], [x + q * 3.4, y - d * .6], [x + q * .8, y + 1.3 + d * .3], [x - q * 2.6, y + 1.8]], .34);
+      mask(b, oval(62, 64.6, 8.5, 2.6), .17, .9); mask(b, oval(62, 58.4, 8, 2.2), .12, .9);
+    }
+    mask(m, letter(8, 116), 1);
+    return limb(s, b, m, .4);
+  }
+
+  /* ---------- 胸部：影像左側是病人的右側；kid 為幼兒 ----------
+     o = {seed 血管變化, k 體寬, coin, nodule, battery, screw, magnets, pneumonia, ptx, rib, effusion, clavicle, bigHeart} */
+  function chest(kid, o = {}) {
+    seed = (kid ? 11 : 23) + (o.seed || 0);
+    const s = buf(), b = buf(), m = buf(), z = (kid ? .84 : 1) * (o.k || 1), X = v => 50 + v * z, Y = v => kid ? 12 + v * .86 : v;
+    const poly = (g, p) => smoothPath(g, p.map(([x, y]) => [X(x), Y(y)]));
+    const sil = mask(s, g => poly(g, [[-12, -30], [-12, 2], [-30, 8], [-62, 12], [-66, 60], [-46, 62], [-43, 90], [-43, 170], [43, 170], [43, 90], [46, 62], [66, 60], [62, 12], [30, 8], [12, 2], [12, -30]]), .5, 1.6);
+    mask(s, oval(50, Y(78), 26 * z, 56 * z), .05, 7);
+    const lower = mask(buf(), g => g.fillRect(0, Y(100), 100, 60), 1, 4); for (let i = 0; i < N; i++) s[i] += .1 * lower[i] * sil[i];                                          // 橫膈以下較厚
+    const right = mask(s, g => poly(g, [[-22, 8], [-35, 26], [-41, 62], [-41, 96], [-35, 97], [-22, 84], [-6, 89], [-6, 58], [-7, 28], [-12, 9]]), -.4, .9);
+    const left = mask(s, g => poly(g, [[22, 8], [35, 26], [41, 62], [41, 99], [35, 100], [23, 89], [6, 92], [6, 58], [7, 28], [12, 9]]), -.4, .9);
+    const hs = kid ? 1.12 : 1;
+    if (o.bigHeart) { mask(s, oval(X(9), Y(76), 24 * z, 16.5 * z, .3), .2, 1); mask(s, oval(X(-4), Y(73), 12 * z, 15 * z), .1, 1.2); }   // 心臟變大：超過胸廓寬度一半
+    else mask(s, oval(X(7), Y(72), 16 * z * hs, 15 * z * hs, .55), .15, 1.1);                                // 心臟
+    mask(s, oval(X(-3), Y(68), 8 * z * hs, 14 * z), .06, 1.4);
+    mask(s, oval(X(6.5), Y(41), 5 * z, 6 * z), .13, .9);                                               // 主動脈弓
+    mask(s, oval(X(17), Y(101), 8 * z, 5 * z, .2), -.16, 1);                                           // 胃泡
+    tube(s, [[50, -4, 2.4 * z], [50, Y(44), 2.2 * z]], -.028);                                         // 氣管與主支氣管
+    tube(s, [[50, Y(44), 2 * z], [X(-9), Y(53), 1.5 * z]], -.028); tube(s, [[50, Y(44), 2 * z], [X(10), Y(54), 1.4 * z]], -.028);
+    const veins = o.ptx ? buf() : s;                                                                   // 氣胸要把塌陷範圍外的血管擦掉，先畫在另一層
+    const branch = (x, y, a, r, L, d) => {                                                             // 肺血管，越分越細
+      const nx = x + Math.cos(a) * L, ny = y + Math.sin(a) * L;
+      tube(veins, [[X(x), Y(y), r * z], [X(nx), Y(ny), r * .72 * z]], .036);
+      if (d) for (const q of [-1, 1]) branch(nx, ny, a + q * (.22 + rnd() * .4), r * .7, L * (.72 + rnd() * .25), d - 1);
+    };
+    for (const q of [-1, 1]) for (const a of [-1.15, -.55, .05, .6, 1.1]) {
+      const t = q > 0 ? a : Math.PI - a; branch(q * 7 + Math.cos(t) * 2.5, 53 + Math.sin(t) * 5, t, 1.35, 7, 3);
+    }
+    if (o.ptx) {                                                                                       // 氣胸 (影像右側)：外側全黑，肺邊緣一條細白線
+      const edge = [[13, 20], [22, 31], [28, 50], [30, 74], [28, 95], [22, 92], [6, 94], [5, 58], [6, 28]], lung = mask(buf(), g => poly(g, edge), 1, .3);
+      for (let i = 0; i < N; i++) { const air = left[i] * (1 - lung[i]); s[i] += veins[i] * (1 - air) - .1 * air + .05 * left[i] * lung[i]; }
+      for (let i = 0; i < N; i++) s[i] += .5 * lung[i] * (1 - lung[i]) * left[i];                      // 臟層肋膜線
+    }
+    const haze = (list, side) => {                                                                     // 邊界模糊的白影，只出現在肺野內
+      const t = buf(); for (const [x, y, a, c, k] of list) mask(t, oval(X(x), Y(y), a * z, c * z), k, 2.6);
+      for (let j = 0; j < N; j++) s[j] += Math.min(.34, t[j]) * side[j] * (1 + .35 * noise((j % W) / 26, j / W / 26, 4) + .2 * noise((j % W) / 9, j / W / 9, 6));
+    };
+    if (o.pneumonia) haze([[-24, 77, 10, 9, .2], [-17, 72, 7, 8, .14], [-30, 84, 8, 7, .16], [-22, 85, 8, 5, .1]], right);
+    if (o.effusion) {                                                                                  // 積液：外側較高的弧形液面，尖角消失
+      const t = mask(buf(), g => poly(g, [[-46, 64], [-40, 66], [-37, 78], [-29, 86], [-16, 88.5], [-2, 88], [-2, 112], [-46, 112]]), 1, .8);
+      for (let j = 0; j < N; j++) s[j] += .4 * t[j] * right[j];
+    }
+    const vertebrae = fn => g => { for (let i = 0; i < 14; i++) fn(g, Y(2 + i * 8.3)); }, vw = 4.7 * z, vh = 6.6 * z;   // 脊椎：椎體、邊緣、椎弓根、棘突
+    mask(b, vertebrae((g, y) => g.fillRect(50 - vw, y, 2 * vw, vh)), .06, .3);
+    mask(b, vertebrae((g, y) => { g.lineWidth = .55; g.strokeRect(50 - vw + .3, y + .3, 2 * vw - .6, vh - .6); }), .05, .2);
+    mask(b, vertebrae((g, y) => { for (const q of [-1, 1]) oval(50 + q * 2.9 * z, y + 2.4 * z, .9 * z, 1.3 * z)(g); oval(50, y + 4.6 * z, .8 * z, 1.8 * z)(g); }), .045, .2);
+    for (let i = 0; i < 10; i++) {                                                                     // 肋骨：後段明顯，前段較淡
+      const w = [23, 29, 33, 36, 38, 39.5, 40.5, 41, 41, 41][i], y = 11 + i * 8.1;
+      for (const q of [-1, 1]) {
+        const r = (1.7 + i * .03) * z, P = a => a.map(([x, v]) => [X(q * x), Y(v), r]);
+        if (o.rib && q < 0 && i === 6) {                                                               // 肋骨斷開並上下錯位
+          tube(b, P([[5, y], [w * .35, y - 1.6], [w * .6, y - .4]]), .049, .72); tube(b, P([[w * .62, y + 4.6], [w * .88, y + 8.4], [w, y + 12.6]]), .049, .72);
+        } else tube(b, P([[5, y], [w * .35, y - 1.6], [w * .66, y + .8], [w * .9, y + 6], [w, y + 12]]), .036, .76);
+        if (i < 8) tube(b, P([[w, y + 12], [w * .93, y + 18], [w * .74, y + 23], [w * .5, y + 25.5]]), .021, .76);
+      }
+    }
+    for (const q of [-1, 1]) {                                                                         // 鎖骨、肱骨、肩胛骨
+      if (o.clavicle && q < 0) {                                                                       // 鎖骨中段斷開，內側段上翹、外側段下垂
+        tube(b, [[X(-5), Y(20), 2.3 * z], [X(-14), Y(16.6), 1.7 * z], [X(-24), Y(11.4), 1.7 * z]], .078, .72); tube(b, [[X(-22.5), Y(17.6), 1.7 * z], [X(-30), Y(15.6), 1.7 * z], [X(-42), Y(13), 2 * z]], .078, .72);
+      } else tube(b, [[X(q * 5), Y(20), 2.3 * z], [X(q * 16), Y(17.5), 1.6 * z], [X(q * 28), Y(13), 1.6 * z], [X(q * 42), Y(12), 2 * z]], .05, .72);
+      tube(b, [[X(q * 50), Y(19), 5.6 * z], [X(q * 53), Y(28), 3.6 * z], [X(q * 56), Y(60), 3 * z]], .035, .72);
+      tube(b, [[X(q * 44), Y(17), 1.6 * z], [X(q * 37), Y(36), 1 * z], [X(q * 33), Y(52), 1 * z]], .035);
+    }
+    if (o.coin) mask(m, oval(50, Y(25), 5, 5), 1, .1);                                                 // 硬幣
+    if (o.battery) { const y = Y(28); mask(m, oval(50, y, 5.4, 5.4), .42); mask(m, oval(50, y, 4.5, 4.5), -.3); mask(m, oval(50, y, 3.7, 3.7), .7); }   // 鈕扣電池：雙圈邊緣
+    if (o.screw) {                                                                                     // 螺絲：圓頭、螺桿、螺紋
+      mask(m, g => { g.translate(X(16), Y(101)); g.rotate(.6); g.fillRect(-1.7, -4.8, 3.4, 1.3); g.fillRect(-.6, -3.6, 1.2, 7.4); for (let i = 0; i < 9; i++) g.fillRect(-1.05, -2.6 + i * .72, 2.1, .36); g.beginPath(); g.moveTo(-.6, 3.8); g.lineTo(0, 5); g.lineTo(.6, 3.8); g.fill(); }, 1);
+    }
+    if (o.magnets) mask(m, g => { for (const [x, y] of o.magnets) oval(x, y, 1.45, 1.45)(g); }, 1);    // 磁力珠
+    if (o.nodule) tube(s, [[27.5, 59.5, 2.5], [27.8, 59.7, 2.5]], .034);                                        // 結節
+    mask(m, o.clavicle ? letter(2.5, 102) : letter(7, kid ? 16 : 11), 1);                                 // 鉛字；鎖骨題移到下方以免遮住病灶
+    const L = buf(), tex = bonePattern();
+    for (let i = 0; i < N; i++) L[i] = Math.max(.05, s[i]) + b[i] * (1 + .12 * tex[i]) + m[i] * 2;
+    return { s, L, sil };
+  }
+
+  /* 部位 → 產生方式。v 是體型變化 [寬, 長] */
+  const RADIUS_END = { t: .862, slope: .26, gap: .22, along: -.8, side: -1.5, rot: -.12 };
+  const makers = {
+    handOk: () => hand(),
+    hand: () => hand({ cuts: { '2,1': { t: .47, slope: .75, gap: .22, along: -.5, side: 1.5, rot: .13 } } }),
+    hand_boxer: () => hand({ v: [1.03, .99], cuts: { '3,0': { t: .73, slope: .3, gap: .16, along: -1, side: -1.3, rot: -.3 } } }),
+    hand_thumb: () => hand({ v: [.96, .97], cuts: { '4,1': { t: .45, slope: .6, gap: .34, along: .5, side: .5, rot: .05 } } }),
+    hand_needle: () => hand({ v: [.98, .95], needle: [29.4, 40.6, 34.8, 31.6] }),
+    hand_disloc: () => hand({ v: [1.04, 1.02], joint: { i: 1, n: 2, dx: 4.4, dy: 2.8, rot: .1 } }),
+    hand_tip: () => hand({ v: [.94, .98], cuts: { '0,3': { t: .5, slope: .5, gap: .32, along: .5, side: .5, rot: .1 } } }),
+    hand_scaphoid: () => hand({ v: [1.02, 1.01], scaphoid: [37, 99.9, 46.5, 102.3, .34] }),
+    forearm: () => forearm({ radius: RADIUS_END }),
+    forearm_ulna: () => forearm({ w: 1.04, ulna: { t: .66, slope: .35, gap: .3, along: .3, side: 1.7, rot: .025 } }),
+    forearm_radius: () => forearm({ w: .95, radius: { t: .66, slope: -.45, gap: .25, along: -1.2, side: -3.4, rot: .05 } }),
+    forearm_glass: () => forearm({ w: .93, glass: [[[49.4, 76], [53.4, 73.6], [54, 78.8], [51, 80.4]], [[50.6, 83.4], [52.6, 82.4], [52, 85.2]]] }),
+    foot: () => foot({ nail: 1 }),
+    foot_toe: () => foot({ v: [1.02, .99], cuts: { '4,1': { t: .5, slope: 1.1, gap: .34, along: .4, side: .6, rot: .06 } } }),
+    foot_meta5: () => foot({ v: [.97, .98], cuts: { '4,0': { t: .17, slope: -.3, gap: .4, along: .5, side: .2, rot: 0 } } }),
+    foot_stress: () => foot({ v: [1.01, 1.03], callus: [42.2, 56], cuts: { '1,0': { t: .53, slope: .25, gap: .1, along: .1, side: 0, rot: 0 } } }),
+    foot_big: () => foot({ v: [1.03, 1], cuts: { '0,1': { t: .42, slope: .35, gap: .36, along: .5, side: .5, rot: .05, split: .36 } } }),
+    foot_disloc: () => foot({ v: [.98, .99], joint: { i: 1, n: 1, dx: 2.8, dy: 5.4, rot: .02 } }),
+    knee: () => knee({ plateau: 1 }),
+    knee_oa: () => knee({ worn: 1, w: 1.03 }),
+    chest: () => chest(false, { nodule: 1 }),
+    chest_pneumonia: () => chest(false, { seed: 14, k: 1.03, pneumonia: 1 }),
+    chest_ptx: () => chest(false, { seed: 9, k: .93, ptx: 1 }),
+    chest_rib: () => chest(false, { seed: 31, k: 1.04, rib: 1 }),
+    chest_effusion: () => chest(false, { seed: 52, k: .97, effusion: 1 }),
+    chest_clavicle: () => chest(false, { seed: 77, k: .95, clavicle: 1 }),
+    chest_cardio: () => chest(false, { seed: 63, k: .98, bigHeart: 1 }),
+    kid: () => chest(true, { coin: 1 }),
+    kid_battery: () => chest(true, { seed: 6, k: .95, battery: 1 }),
+    kid_screw: () => chest(true, { seed: 17, k: 1.03, screw: 1 }),
+    kid_magnet: () => chest(true, { seed: 29, k: .98, magnets: [[36, 106], [38.6, 107.7], [41.4, 109], [44.4, 109.5], [47.4, 109.1], [50.2, 107.9]] })
+  };
+  /* 病灶位置 [x, y, 半徑]；形狀細長或範圍大的，另外用 hitsMore 補圓 */
+  const hits = {
+    hand: [60.4, 50, 7], hand_boxer: [66.2, 70.5, 7], hand_thumb: [20.2, 71.5, 7], hand_needle: [32.1, 36.1, 7], hand_disloc: [50, 35, 7], hand_tip: [31.2, 23, 6], hand_scaphoid: [41.7, 101, 6],
+    forearm: [38, 45, 10], forearm_ulna: [61.4, 73, 9], forearm_radius: [38.4, 71, 10], forearm_glass: [51.8, 78.6, 7],
+    foot: [46.6, 59.5, 7], foot_toe: [70.4, 47, 6], foot_meta5: [63.6, 78, 7], foot_stress: [42.2, 56, 8], foot_big: [28, 35, 9], foot_disloc: [42.6, 41, 7],
+    knee: [36, 67, 11], knee_oa: [62, 60, 11],
+    chest: [27.6, 59.6, 7], chest_pneumonia: [26, 78, 14], chest_ptx: [82, 47, 9], chest_rib: [23.6, 61.6, 8], chest_effusion: [16, 82, 9], chest_clavicle: [27, 14.6, 8], chest_cardio: [59, 75, 17],
+    kid: [50, 33.5, 8], kid_battery: [50, 36, 8], kid_screw: [63.8, 98.9, 8], kid_magnet: [43, 108, 10]
+  };
+  const hitsMore = { chest_ptx: [[75, 28, 8], [86, 66, 8], [86, 84, 7]], chest_effusion: [[27, 90, 8]], chest_cardio: [[77, 80, 9], [42, 73, 9]] };
+  const torso = p => /^(chest|kid)/.test(p);
+  const map = cached(part => makers[part](), 3);
+
+  /* 曝光成像。offset = 曝光量 - 適當值；shake 0~0.85 為呼吸造成的模糊 */
+  function expose(part, offset, shake) {
+    const e = 2 ** (offset / 10); let L = map(part).L;
+    if (shake > 0) L = blurV(blurV(L, Math.ceil(shake * 13), buf()), Math.ceil(shake * 13), buf());
+    const im = new ImageData(W, H), d = im.data, big = new Float32Array(N / 4);
+    for (let j = 0; j < N / 4; j++) big[j] = gauss();
+    const sat = e > 1.5 ? Math.min(.78, .2 * Math.log2(e / 1.5)) : 0, grain = .017 / Math.sqrt(e);
+    for (let j = 0; j < N; j++) {
+      const x = j % W, y = j / W | 0; let v = L[j];
+      if (v > .6) v = .6 + .4 * (1 - Math.exp((.6 - v) / .4));                                         // 高密度處漸漸飽和，重疊也留有層次
+      if (sat) v *= clamp((v - sat) / .08, 0, 1);                                                                         // 過曝：薄的部位燒成全黑
+      if (v > 0) v += (gauss() * .55 + big[(y >> 1) * (W / 2) + (x >> 1)] * .8) * grain * Math.exp(v * .7);  // 曝光不足：雜訊變大
+      const g = 8 + clamp(v, 0, 1) ** .95 * 242;
+      d[j * 4] = g * .94; d[j * 4 + 1] = g * .985; d[j * 4 + 2] = g + 5; d[j * 4 + 3] = 255;
+    }
+    return im;
+  }
+
+  /* ==================== 拍攝前的外觀與照野燈 ==================== */
+  const NAILS = {                                  // [x, y, 寬, 高, 角度]
+    hand: [[29.6, 17.2, 2.7, 3.4, -.2], [48, 10, 2.7, 3.4, 0], [66.3, 16.7, 2.7, 3.4, .2], [79.2, 31.2, 2.5, 3.2, .3], [10, 53, 2.8, 3.4, -.5]],
+    foot: [[27, 11, 5, 4.4, 0], [40.3, 11.4, 2.7, 2.5, 0], [51, 17, 2.7, 2.5, 0], [61.5, 23.4, 2.6, 2.4, .1], [71.4, 31, 2.4, 2.2, .2]]
+  };
+  const CREASES = {                                // 關節皺褶 [x, y, 半寬]
+    hand: [[33, 40, 3.4], [31, 28, 3], [48, 35, 3.6], [48, 21.5, 3], [62, 40, 3.4], [64.5, 27.5, 3], [73, 50, 3], [76.6, 41, 2.6], [15, 64, 3]],
+    foot: [[27.6, 25, 4.6], [40.6, 25, 3], [51, 29.6, 3], [61, 34.6, 3], [70.6, 41.4, 2.8]],
+    forearm: [[47, 21, 13], [47, 24, 11]], knee: [[50, 31, 9], [50, 53, 11], [50, 56, 8]]
+  };
+  const SORE = {                                   // 紅腫處 [x, y, 寬, 高, 角度]
+    hand: [61, 48, 5, 8, .2], hand_boxer: [68, 68, 6, 8, .3], hand_thumb: [19.5, 71, 6, 8, -.5], hand_disloc: [50, 35, 5, 6, 0], hand_scaphoid: [40, 98, 7, 7, 0], hand_tip: [30, 19, 5, 6, -.2],
+    forearm: [35, 45, 9, 11, 0], forearm_ulna: [62, 73, 9, 12, 0], forearm_radius: [37, 70, 10, 12, 0],
+    foot: [46.6, 59.5, 3, 3, 0], foot_toe: [71, 44, 5, 8, 0], foot_meta5: [65, 78, 7, 9, 0], foot_big: [28, 30, 8, 12, 0], foot_disloc: [43, 40, 6, 6, 0],
+    knee: [48, 60, 26, 20, 0]
+  };
+  const WOUND = { foot: [46.6, 59.5, .8, .8, 0], hand_needle: [32.4, 36.5, .6, .6, 0], forearm_glass: [52, 79, 4.5, .55, .25] };   // 小傷口
+  function outside(part, look) {
+    const isTorso = torso(part), p = map(part), c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'), im = new ImageData(W, H), d = im.data;
+    const rgb = h => [1, 3, 5].map(k => parseInt(h.substr(k, 2), 16)), cloth = rgb(look.cloth), skin = rgb(look.skin), table = [58, 66, 72];
+    const body = isTorso ? p.sil : p.s, edge = isTorso ? .5 : .12;
+    for (let j = 0; j < N; j++) {
+      const x = j % W / S, y = (j / W | 0) / S, on = body[j] > edge;
+      const neck = (look.kid ? 21 : 10) + 9 * Math.max(0, 1 - ((x - 50) / 15) ** 2), C = !on ? table : isTorso && y > neck ? cloth : skin;
+      const shade = !on ? 1 : isTorso ? 1 - .28 * ((x - 50) / 50) ** 2 - (x > 50 ? .05 : 0) : .72 + .28 * Math.min(1, body[j] / 1.6);
+      const lit = x > 5 && x < 95 && y > 5 && y < 120 ? 1 : .55;
+      for (let k = 0; k < 3; k++) d[j * 4 + k] = C[k] * shade * lit;
+      d[j * 4 + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    const limbPart = part === 'handOk' ? 'hand' : part.split('_')[0], place = p.place || ((i, x, y) => [x, y]);
+    g.strokeStyle = '#8a4b2c88'; g.lineWidth = 2; g.lineCap = 'round';
+    for (const [cx, cy, w] of CREASES[limbPart] || []) { const [x, y] = place(-1, cx, cy); g.beginPath(); g.moveTo((x - w) * S, y * S); g.quadraticCurveTo(x * S, (y + 1.2) * S, (x + w) * S, y * S); g.stroke(); }
+    const dot = (x, y, a, b, r) => { g.beginPath(); g.ellipse(x * S, y * S, a * S, b * S, r, 0, 7); g.fill(); };
+    (NAILS[limbPart] || []).forEach(([x, y, a, b, r], i) => { g.fillStyle = part === 'hand_tip' && i === 0 ? '#7a4a68' : '#ffd9c4'; dot(...place(i, x, y), a, b, r); });   // 夾傷的指甲有瘀血
+    if (SORE[part]) { g.fillStyle = '#d8433f44'; dot(...SORE[part]); }
+    if (limbPart === 'knee') { g.fillStyle = '#ffffff22'; dot(50, 42, 12, 11, 0); }                       // 膝蓋骨的反光
+    if (WOUND[part]) { g.fillStyle = '#8e2020'; dot(...WOUND[part]); }
+    g.strokeStyle = '#17130acc'; g.lineWidth = 2; g.beginPath(); g.moveTo(W / 2, 24); g.lineTo(W / 2, H - 24); g.moveTo(24, H / 2); g.lineTo(W - 24, H / 2); g.stroke();
+    g.strokeStyle = '#ffd21f'; g.lineWidth = 4; g.strokeRect(24, 24, W - 48, H - 48);
+    return c;
+  }
+
+  /* ==================== CT：一層層塗上 HU 值 ====================
+     影像左側是病人的右側，上方是身體前方；第 0 張最靠近頭部。
+     後畫的組織蓋過先畫的，最後做輕微模糊 (部分體積效應) 並加雜訊。 */
+  const D = 256, SLICES = 24, MID = 128;
+  let A;                                           // 目前這一張切面
+  let zoom = 1;                                    // 以影像中心放大，頭部切面用來填滿畫面
+  const AIR = -1000, LUNG = -870, FAT = -100, WATER = 8, MUSCLE = 55;
+
+  const enlarge = ([x, y]) => [MID + (x - MID) * zoom, MID + (y - MID) * zoom];
+  /* 掃描線填滿多邊形；only(舊值) 可限制只塗在某種組織上 */
+  function fill(pts, hu, only) {
+    if (zoom !== 1) pts = pts.map(enlarge);
+    let y0 = 1e9, y1 = -1e9; for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    y0 = Math.max(0, Math.ceil(y0)); y1 = Math.min(D - 1, Math.floor(y1));
+    const n = pts.length, xs = [];
+    for (let y = y0; y <= y1; y++) {
+      xs.length = 0;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const a = pts[i], b = pts[j];
+        if ((a[1] <= y) !== (b[1] <= y)) xs.push(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]));
+      }
+      xs.sort((a, b) => a - b);
+      for (let i = 0; i + 1 < xs.length; i += 2)
+        for (let x = Math.max(0, Math.ceil(xs[i])), e = Math.min(D - 1, xs[i + 1]), o = y * D; x <= e; x++) if (!only || only(A[o + x])) A[o + x] = hu;
+    }
+  }
+  /* 平滑封閉曲線 (Catmull-Rom) */
+  function curve(p, step = 5) {
+    const n = p.length, out = [];
+    for (let i = 0; i < n; i++) {
+      const a = p[(i + n - 1) % n], b = p[i], c = p[(i + 1) % n], d = p[(i + 2) % n];
+      for (let s = 0; s < step; s++) {
+        const t = s / step, f = k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t);
+        out.push([f(0), f(1)]);
+      }
+    }
+    return out;
+  }
+  const shape = (p, hu, only) => fill(curve(p), hu, only);
+  /* 橢圓；wob 讓邊緣有機地起伏，ph 決定起伏的位置 */
+  function disc(x, y, rx, ry, hu, rot = 0, wob = 0, ph = 0, only) {
+    if (rx < .4 || ry < .4) return;
+    const p = [], c = Math.cos(rot), s = Math.sin(rot);
+    for (let i = 0; i < 36; i++) {
+      const a = i / 36 * 6.2832, r = 1 + wob * (Math.sin(a * 2 + ph) + .7 * Math.sin(a * 3 - ph * 1.7) + .5 * Math.sin(a * 5 + ph * 2.3));
+      const u = Math.cos(a) * rx * r, v = Math.sin(a) * ry * r; p.push([x + u * c - v * s, y + u * s + v * c]);
+    }
+    fill(p, hu, only);
+  }
+  /* 粗線段，r 為半徑 (單一數字，或 [起點, 終點])；邊緣有抗鋸齒 */
+  function line(pts, r, hu, only) {
+    if (zoom !== 1) pts = pts.map(enlarge);
+    const [ra, rb] = (typeof r === 'number' ? [r, r] : r).map(v => v * zoom), m = Math.max(ra, rb) + 1, n = pts.length - 1;
+    for (let i = 0; i < n; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[i + 1], vx = bx - ax, vy = by - ay, q = vx * vx + vy * vy || 1;
+      const x0 = Math.max(0, Math.min(ax, bx) - m | 0), x1 = Math.min(D - 1, Math.max(ax, bx) + m), y0 = Math.max(0, Math.min(ay, by) - m | 0), y1 = Math.min(D - 1, Math.max(ay, by) + m);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const t = clamp(((x - ax) * vx + (y - ay) * vy) / q, 0, 1), dx = x - ax - vx * t, dy = y - ay - vy * t, R = ra + (rb - ra) * (i + t) / n;
+        const a = R + .5 - Math.sqrt(dx * dx + dy * dy); if (a <= 0) continue;
+        const o = y * D + x; if (only && !only(A[o])) continue;
+        A[o] += (hu - A[o]) * Math.min(1, a);
+      }
+    }
+  }
+  const isSoft = v => v > -300 && v < 300;         // 只塗在身體的軟組織上，不蓋過骨頭、不超出皮膚
+  const flip = p => p.map(([x, y]) => [2 * MID - x, y]);
+  const isLung = v => v < -600 && v > -960;
+  /* 病灶只出現在 z0~z1，中間最大；範圍外為 0 */
+  const bump = (z, z0, z1) => z < z0 || z > z1 ? 0 : Math.sin(Math.PI * (z - z0 + .7) / (z1 - z0 + 1.4)) ** .6;
+  /* 左右各做一次：fn(sx, side)，sx 把「離中線的距離」換成影像 x */
+  const both = fn => { for (const q of [-1, 1]) fn(v => MID + q * v, q); };
+
+  /* 逐張執行 draw(z)，再加上模糊與雜訊 */
+  let noiseTable;
+  function volume(draw, sigma, hit, scale = 1) {
+    zoom = scale;
+    if (!noiseTable) {
+      noiseTable = new Float32Array(1 << 17); for (let i = 0; i < noiseTable.length; i++) noiseTable[i] = gauss();
+      for (let i = noiseTable.length - 1; i > D; i--) noiseTable[i] = (noiseTable[i] + .5 * noiseTable[i - 1] + .5 * noiseTable[i - D]) / 1.22;
+    }
+    const hu = new Int16Array(SLICES * D * D), t = new Float32Array(D * D); A = new Float32Array(D * D);
+    for (let z = 0; z < SLICES; z++) {
+      A.fill(AIR); draw(z);
+      for (let i = 1; i < D * D - 1; i++) t[i] = (A[i - 1] + 2 * A[i] + A[i + 1]) / 4;
+      t[0] = t[D * D - 1] = AIR;
+      const o = z * D * D, k = Math.random() * 65536 | 0;
+      for (let i = 0; i < D * D; i++) {
+        const v = i < D || i >= D * D - D ? AIR : (t[i - D] + 2 * t[i] + t[i + D]) / 4;
+        hu[o + i] = Math.max(-1024, v + noiseTable[i + k] * sigma);
+      }
+    }
+    const place = h => { const [x, y] = enlarge([h.x, h.y]).map(Math.round); return { ...h, x, y, r: Math.round(h.r * zoom) }; };
+    const out = place(hit); if (hit.more) out.more = hit.more.map(place);
+    zoom = 1;
+    return { n: SLICES, size: D, hu, hit: out };
+  }
+
+  /* ---------- 軀幹共用：皮膚、脂肪、肌肉、肋骨、脊椎、檢查床 ---------- */
+  /* 體壁輪廓：a 為從背側算起的角度，side 為左右 */
+  const wall = (o, a, side, inset) => {
+    const s = Math.sin(a), c = Math.cos(a);
+    return [MID + side * (o.rx - inset) * Math.abs(s) ** .86, o.cy + (o.ry - inset) * Math.sign(c) * Math.abs(c) ** .92];
+  };
+  const wallRing = (o, inset) => {
+    const p = [];
+    for (let i = 0; i <= 40; i++) p.push(wall(o, Math.PI * i / 40, 1, inset));
+    for (let i = 39; i > 0; i--) p.push(wall(o, Math.PI * i / 40, -1, inset));
+    return p;
+  };
+  /* 體型差異：extra 是多出來的皮下脂肪厚度，內臟位置不變 */
+  const padded = (o, extra = 0) => ({ ...o, extra, rx: o.rx + extra, ry: o.ry + extra, fat: o.fat + extra });
+  function trunk(z, o) {
+    const e = o.extra || 0; line([[30, 200 + e], [70, 210 + e], [128, 213 + e], [186, 210 + e], [226, 200 + e]], 1.2, -300);                                    // 檢查床
+    fill(wallRing(o, 0), 30); fill(wallRing(o, 1.8), FAT); fill(wallRing(o, o.fat), MUSCLE);
+    fill(wallRing(o, o.fat + o.muscle * .45), -40); fill(wallRing(o, o.fat + o.muscle * .55), MUSCLE);   // 肌肉層之間的脂肪
+    fill(wallRing(o, o.fat + o.muscle), o.inside);
+  }
+  function ribs(z, o, depth) {
+    depth += o.extra || 0;
+    both((_, side) => {
+      for (let i = -4; i < 7; i++) {
+        const a = (z * 3.6 + i * 25 + (side > 0 ? 5 : 0)) * Math.PI / 180; if (a < .3 || a > 2.75) continue;
+        const arc = len => [-1, -.5, 0, .5, 1].map(t => wall(o, a + t * len, side, depth));
+        if (a > 2.2) line(arc(.1), 2.6, 115);                                                            // 肋軟骨
+        else { line(arc(.13), 2.8, 850); line(arc(.11), 1.2, 260); }
+      }
+    });
+  }
+  /* 椎體 (x 固定在中線)；每 6 張為一節，節與節之間是椎間盤 */
+  function spine(z, y, r, lumbar, marrow = 190) {
+    const f = (z % 6) / 6, disk = f > .7;
+    both(sx => {
+      disc(sx(r * 1.35), y + r * 1.95, r * 1.05, r * .85, MUSCLE, 0, .03, z * .1);                       // 豎脊肌
+      line([[sx(r * .7), y + r * .7], [sx(r * .85), y + r * 1.25]], 2.6, 480);                           // 椎弓根
+      line([[sx(r * .85), y + r * 1.25], [sx(0), y + r * 1.85]], 2.1, 620);                              // 椎板
+      if (!disk) line([[sx(r * .9), y + r * 1.15], [sx(r * (lumbar ? 2.1 : 1.8)), y + r * (lumbar ? 1.2 : 1.6)]], [2.6, 1.8], 420); // 橫突
+      else disc(sx(r * .95), y + r * 1.25, 4.4, 3.4, 720);                                               // 小面關節
+    });
+    line([[MID, y + r * 1.8], [MID, y + r * (disk ? 2.2 : 2.75)]], [2.4, 1.8], 520);                     // 棘突
+    disc(MID, y + r * 1.15, r * .58, r * .42, 18); disc(MID, y + r * 1.15, r * .3, r * .24, 38);         // 椎管與脊髓
+    disc(MID, y, r * 1.12, r * .86, disk ? 85 : 620); if (!disk) disc(MID, y, r * 1.02, r * .76, marrow, 0, .01, z);
+  }
+
+  /* ---------- 腦 ----------
+     o = {seed 腦溝變化, zoom, epidural 硬腦膜外出血 (影像右側), push(z) 中線偏移, scalp(z, 工具), lesion(z, 工具), hit} */
+  function brain(o) {
+    seed = o.seed || 5;
+    const sulci = []; both((_, side) => { for (let a = 14; a < 172; a += 11.5) sulci.push({ side, a: a + rnd() * 6, depth: 10 + rnd() * 15, ph: rnd() * 6.3, bend: rnd() - .5 }); });
+    const size = z => Math.sqrt(1 - (Math.max(0, 10 - z) / 14.5) ** 2);
+    /* 頭部輪廓：a 從前方算起，後半部較寬 */
+    const rim = (a, side, inset, k) => [MID + side * (72 * k - inset) * Math.sin(a) * (1 - .07 * Math.cos(a)), 128 - (91 * k - inset) * Math.cos(a)];
+    const ring = (inset, k) => { const p = []; for (let i = 0; i < 72; i++) { const a = i / 36 * Math.PI; p.push(rim(a, 1, inset, k)); } return p; };
+    const bleed = [.5, .85, 1, 1, .85, .5], from = 1.34, to = 2.12;
+    const c = rim(1.72, 1, 20, size(7.5));
+    return volume(z => {
+      const k = size(z), slope = 1 / k ** 1.5, q = v => v * k, B = o.epidural && bleed[z - 5] || 0, mid = MID - (o.push ? o.push(z) : 4 * B), Y = v => 128 + (v - 128) * k;
+      fill(ring(0, k), 40); fill(ring(2.4, k), -70); fill(ring(4.4, k), 45);
+      if (o.scalp) o.scalp(z, rim, k);
+      fill(ring(5.5, k), 1350); fill(ring(5.5 + 1.8 * slope, k), 650); fill(ring(5.5 + 3.8 * slope, k), 1450);
+      const inner = 5.5 + 5.8 * slope;
+      if (z >= 20) disc(MID, 45.6, (z - 18) * 3.2, 1.5, AIR, 0, .05, z);                                       // 額竇
+      fill(ring(inner, k), WATER); fill(ring(inner + 1.3, k), 40); fill(ring(inner + 5.5, k), 28);        // 腦脊髓液、灰質、白質
+      /* 腦溝：先畫灰質帶，再畫中間的腦脊髓液 */
+      const paths = sulci.map(s => {
+        const a = s.a * Math.PI / 180 + .05 * Math.sin(z * .35 + s.ph), n = s.depth * k * (.75 + .4 * Math.sin(z * .45 + s.ph));
+        return [0, .35, .7, 1].map((t, i) => rim(a + s.bend * .16 * t + .035 * Math.sin(i * 2.4 + s.ph + z * .2), s.side, inner + 1 + n * t, k));
+      });
+      const inside = v => v < 100;                                                                       // 不要塗到顱骨
+      paths.forEach(p => line(p, 3.9, 40, inside));
+      const top = Y(37 + inner), bottom = Y(219 - inner), low = z >= 17;
+      const cleft = z < 7 ? [[top, bottom]] : low ? [[top, Y(100)]] : [[top, Y(82)], [Y(168), bottom]];
+      cleft.forEach(([a, b]) => line([[MID, a], [mid, (a + b) / 2], [MID, b]], 5, 40, inside));
+      const deep = clamp(Math.min(z - 9.5, 18 - z) / 2, 0, 1);                                           // 基底核與視丘
+      if (deep) both((_, s) => {
+        disc(mid + s * 16, 98, 5 * deep, 9 * deep, 40, -s * .2); disc(mid + s * 31, 113, 7 * deep, 15 * deep, 40, -s * .3, .03, 1); disc(mid + s * 12, 128, 9 * deep, 12 * deep, 40, s * .3);
+      });
+      const syl = clamp(Math.min(z - 9, 23 - z) / 3, 0, 1);                                              // 外側裂
+      if (syl) both((sx) => {
+        const p = [[sx(57), 104], [sx(48), 112], [sx(43), 120]], i = [[sx(44), 101], [sx(42), 112], [sx(44), 128]];
+        line(p, 6 * syl, 40, inside); line(i, 5 * syl, 40, inside); line(p, 1.7 * syl, WATER, inside); line(i, 1.1 * syl, WATER, inside);
+      });
+      paths.forEach(p => line(p, [1.1, .45], 12, inside));
+      cleft.forEach(([a, b]) => { const p = [[MID, a], [mid, (a + b) / 2], [MID, b]]; line(p, 1.6, 12, inside); line(p, .5, 60, inside); });
+      /* 側腦室與第三腦室 */
+      const body = clamp(Math.min(z - 5, 12 - z) / 2.5, 0, 1), horn = clamp(Math.min(z - 9.5, 17.5 - z) / 2, 0, 1), third = clamp(Math.min(z - 12, 18.5 - z) / 2, 0, 1);
+      both((_, s) => {
+        const X = v => mid + s * v;
+        if (body) line([[X(7), 94], [X(10), 114], [X(17), 140]], [4 * body, 5 * body], WATER);
+        if (horn) {
+          line([[X(4), 97], [X(9), 89], [X(15), 82]], [3.4 * horn, 2.6 * horn], WATER);
+          line([[X(20), 146], [X(27), 156], [X(27), 168]], [4.6 * horn, 2.8 * horn], WATER);
+        }
+      });
+      if (third) line([[mid, 112], [mid, 132]], 1.7 * third, WATER);
+      /* 低處切面：腦幹周圍腦池與小腦 */
+      const base = clamp((z - 16) / 3, 0, 1);
+      if (base) {
+        disc(MID, 166, 38 * base, 30 * base, 38, 0, .03, z * .1);
+        for (let i = -3; i < 4; i++) line([[MID + i * 9 * base, 178], [MID + i * 11 * base, 190]], .6 * base, 20);
+        disc(MID, 132, 22 * base, 18 * base, 10, 0, .05, 2); disc(MID, 134, 16 * base, 13 * base, 34);
+        line([[MID - 15 * base, 106], [MID, 114], [MID + 15 * base, 106]], 3.4 * base, 10); line([[MID, 100], [MID, 116]], 2.6 * base, 10);
+      }
+      /* 雙凸透鏡形的急性出血，緊貼顱骨內側 */
+      if (B) {
+        const p = []; for (let i = 0; i <= 14; i++) p.push(rim(from + (to - from) * i / 14, 1, inner - .3, k));
+        for (let i = 14; i >= 0; i--) p.push(rim(from + (to - from) * i / 14, 1, inner + 17 * B * Math.sin(Math.PI * i / 14) ** .8, k));
+        fill(p, 70);
+      }
+      if (o.lesion) o.lesion(z, { rim, k, inner, mid });
+    }, 2.6, o.hit || { x: c[0], y: c[1], r: 28, z0: 5, z1: 10 }, o.zoom || 1.25);
+  }
+  /* 貼著顱骨內側的帶狀區域：角度 from~to，depth(0~1) 為往內的厚度 */
+  const band = ({ rim, k }, side, from, to, start, depth) => {
+    const n = 24, p = [], a = i => from + (to - from) * i / n;
+    for (let i = 0; i <= n; i++) p.push(rim(a(i), side, start, k));
+    for (let i = n; i >= 0; i--) p.push(rim(a(i), side, start + depth(i / n), k));
+    return p;
+  };
+  const isBrain = v => v > -10 && v < 62;
+  const BRAIN = {
+    brain: { epidural: 1 },
+    /* 高血壓性出血：影像右側 (病人左側) 基底核深處，周圍一圈水腫 */
+    brain_ich: {
+      seed: 19, zoom: 1.23, push: z => 3 * bump(z, 14, 18), hit: { x: 158, y: 112, r: 17, z0: 14, z1: 18 },
+      lesion(z) { const b = bump(z, 14, 18); if (b) { disc(158, 112, 12 * b + 3.5, 16 * b + 3.5, 19, -.35, .05, 1, isBrain); disc(158, 112, 12 * b, 16 * b, 68, -.35, .06, 1); } }
+    },
+    /* 大片梗塞：影像左側 (病人右側) 的大腦皮質與白質一起變暗，腦溝變平 */
+    brain_infarct: {
+      seed: 33, zoom: 1.26, push: z => -2 * bump(z, 5, 10), hit: { x: 84, y: 128, r: 22, z0: 5, z1: 10, more: [{ x: 84, y: 104, r: 15 }, { x: 84, y: 152, r: 15 }] },
+      lesion(z, t) {
+        const b = bump(z, 5, 10); if (!b) return;
+        for (const [grow, hu] of [[3, 24], [0, 16]]) fill(band(t, -1, 1.08 - grow * .015, 2.12 + grow * .015, t.inner + 1.2, u => b * (32 + grow) * Math.sin(Math.PI * clamp(u, .03, .97)) ** .35 + 2 * Math.sin(u * 19)), hu, isBrain);
+      }
+    },
+    /* 硬腦膜下出血：影像左側，沿顱骨內側的長條新月形 */
+    brain_sdh: {
+      seed: 47, zoom: 1.24, push: z => -3.5 * bump(z, 3, 9), hit: { x: 69, y: 128, r: 16, z0: 3, z1: 9, more: [{ x: 74, y: 100, r: 14 }, { x: 88, y: 76, r: 13 }, { x: 71, y: 156, r: 14 }, { x: 85, y: 180, r: 13 }] },
+      lesion(z, t) { const b = bump(z, 3, 9); if (b) fill(band(t, -1, .5, 2.65, t.inner - .3, u => 9 * b * Math.sin(Math.PI * u) ** .55), 69); }
+    },
+    /* 顱骨線狀骨折：影像右後方，外面頭皮腫脹 */
+    brain_skullfx: {
+      seed: 61, zoom: 1.18, hit: { x: 189, y: 170, r: 13, z0: 14, z1: 19 },
+      scalp(z, rim, k) { const b = bump(z, 13, 20), [x, y] = rim(2.08, 1, 1, k); if (b) disc(x, y, 19 * b, 8 * b, 48, Math.atan2(91 * Math.sin(2.08), 72 * Math.cos(2.08))); },
+      lesion(z, { rim, k, inner }) { if (z < 14 || z > 19) return; const a = 2.05 + .025 * (z - 16); line([rim(a, 1, 4.8, k), rim(a + .035, 1, 8, k), rim(a + .02, 1, inner + .8, k)], 1.05, 40); }
+    }
+  };
+
+  /* ---------- 胸部 ----------
+     o = {seed 血管變化, extra 體型, nodule 右肺結節 (與 X 光那一關同一側), clear 血管要避開的位置, pleura(z, 右肺輪廓), lesion(z), hit} */
+  function lung(o = {}) {
+    seed = o.seed || 41;
+    const nodule = { x: 61, y: 122, z: 7.5 }, nod = o.nodule ? nodule : o.clear || { x: 999, y: 999, z: 99 }, body = padded({ rx: 114, ry: 77, cy: 129, fat: 7, muscle: 9, inside: -80 }, o.extra), segs = Array.from({ length: SLICES }, () => []);
+    /* 立體的血管樹：從肺門往外分支，一路變細，會連續穿過許多切面 */
+    const grow = (x, y, z, dir, r, L, d, out, tries = 0) => {
+      const n = Math.hypot(...dir), u = dir.map(v => v / n), e = [x + u[0] * L, y + u[1] * L, z + u[2] * L / 3];
+      const near = Math.min(...[0, .25, .5, .75, 1].map(t => Math.hypot(x + (e[0] - x) * t - nod.x, y + (e[1] - y) * t - nod.y, (z + (e[2] - z) * t - nod.z) * 3)));
+      if (near > 9) {
+        const steps = Math.max(1, Math.ceil(Math.abs(e[2] - z) * 2));
+        for (let i = 0; i < steps; i++) {
+          const p = t => [x + (e[0] - x) * t, y + (e[1] - y) * t], s = Math.round(z + (e[2] - z) * (i + .5) / steps);
+          if (segs[s]) segs[s].push([[p(i / steps), p((i + 1) / steps)], r * (1 - .25 * i / steps)]);
+        }
+      } else return tries < 6 ? grow(x, y, z, [u[0], u[1] + (y < nod.y ? -.35 : .35), u[2] + (z < nod.z ? -.35 : .35)], r, L * .95, d, out, tries + 1) : undefined;   // 靠近結節就繞開
+      if (d) for (const q of [-1, 1]) grow(...e, [u[0] + out * .12 + q * (rnd() - .2) * .75, u[1] - q * (rnd() - .1) * .85, u[2] + (rnd() - .5) * 1.1], r * .74, L * (.74 + rnd() * .22), d - 1, out);
+    };
+    for (const side of [-1, 1]) for (let i = 0; i < 24; i++) {
+      const a = -1.45 + 2.9 * ((i * 7) % 24) / 23;
+      grow(MID + side * 30, 130, 9.5 + (i % 5 - 2) * 1.7, [side * Math.cos(a), Math.sin(a), (i % 5 - 1.5) * .8], 3, 20, 5, side);
+    }
+    const R = [[0, [[106, 86], [84, 72], [60, 76], [42, 96], [33, 122], [35, 150], [50, 174], [74, 187], [98, 184], [112, 170], [113, 148], [109, 112]]],
+      [12, [[112, 72], [84, 66], [58, 72], [38, 94], [29, 124], [32, 156], [48, 180], [74, 191], [100, 188], [113, 172], [106, 146], [98, 112]]],
+      [23, [[96, 74], [80, 67], [56, 73], [37, 95], [28, 126], [31, 158], [47, 183], [74, 193], [100, 190], [113, 174], [104, 152], [90, 112]]]];
+    const Lf = [[0, [[108, 84], [84, 72], [60, 76], [42, 96], [33, 122], [35, 150], [50, 174], [74, 187], [96, 184], [106, 172], [102, 148], [104, 112]]],
+      [12, [[106, 72], [84, 66], [58, 72], [38, 94], [29, 124], [32, 156], [48, 180], [74, 191], [94, 187], [102, 172], [98, 150], [86, 108]]],
+      [23, [[88, 70], [74, 68], [54, 74], [37, 95], [28, 126], [31, 158], [47, 183], [74, 193], [94, 189], [102, 174], [88, 158], [58, 122]]]];
+    return volume(z => {
+      trunk(z, body);
+      both(sx => {                                                                                       // 胸大肌、肩胛骨
+        disc(sx(52), 62, key(z, [[0, 30], [14, 16]]), key(z, [[0, 7], [14, 2]]), MUSCLE, sx(0) > sx(1) ? -.25 : .25, 0, 0, isSoft);
+        if (z < 13) { const y = 186 - z * .6; line([[sx(84), y - 24], [sx(70), y - 4], [sx(58), y + 6]], [4.6, 5], MUSCLE); line([[sx(83), y - 22], [sx(70), y - 4], [sx(60), y + 4]], 1.4, 800); }
+      });
+      shape(key(z, R), LUNG); shape(flip(key(z, Lf)), LUNG);
+      if (o.pleura) o.pleura(z, curve(key(z, R)));
+      ribs(z, body, 14.5); spine(z, 164, 13);
+      disc(MID, 59, 15, 4.6, 700, 0, .03); disc(MID, 59, 13, 3, 200);                                    // 胸骨
+      /* 縱膈：大血管、氣道、心臟 */
+      if (z < 2) { disc(110, 112, 7, 6, 42); disc(118, 126, 5, 5, 42); disc(140, 130, 5, 5, 42); disc(134, 114, 9, 6, 42); }
+      if (z >= 2 && z < 5) line([[116, 106], [130, 122], [146, 152]], [11, 10], 42);                     // 主動脈弓
+      if (z >= 5) disc(147, 157, 9.5, 9.5, 42);                                                          // 降主動脈
+      if (z >= 5 && z < 15) disc(118, 104, 12.5, 12, 42);                                                // 升主動脈
+      if (z >= 2 && z < 15) disc(101, 110, 6.6, 7.6, 40);                                                // 上腔靜脈
+      if (z >= 7 && z < 12) { line([[138, 100], [146, 112], [156, 130]], [11, 8], 41); if (z > 8) line([[140, 112], [118, 124], [98, 129]], [8, 6.5], 41); }
+      disc(135, 148, 5, 4, 40); disc(135, 148, 1.3, .8, -500);                                           // 食道
+      if (z < 7) { disc(126, 134, 8, 8.4, 50); disc(126, 134, 6.6, 7, AIR); }
+      else if (z < 11) both((sx, side) => { const w = (z - 6) * 7, p = [[MID + side * w * .45, 136], [sx(8 + w * .8), 138]]; line(p, 5.8, 50); line(p, 4.4, AIR); });
+      const heart = clamp((z - 11) / 4, 0, 1);
+      if (heart) {
+        disc(140, 114, 46 * heart, 31 * heart, -60, .5, .03, 1); disc(140, 114, 43 * heart, 28.5 * heart, 50, .5, .03, 1);
+        disc(154, 124, 20 * heart, 12 * heart, 38, .6); disc(124, 100, 17 * heart, 11 * heart, 38, .4); disc(110, 116, 11 * heart, 14 * heart, 39); disc(136, 134, 16 * heart, 8 * heart, 39, .2);
+      }
+      const dome = key(z, [[19, 0], [23, 36]]); if (dome > 10) disc(72, 128, dome, dome * .95, 56);       // 肝臟頂端
+      segs[z].forEach(([p, r]) => line(p, Math.max(.4, r), 30, isVesselBed));
+      line(key(z, [[0, [[36, 150], [70, 158], [108, 150]]], [23, [[34, 112], [60, 98], [92, 92]]]]), .35, -700, isLung);   // 葉間裂
+      /* 部分實質結節：平均密度低於水，所以腦窗看不到、腹部窗只剩淡影 */
+      const n = o.nodule && [0, 0, 0, 0, 0, 0, 2.6, 3.9, 3.9, 2.6][z]; if (n) disc(nod.x, nod.y, n, n, -60, 0, .03, z);
+      if (o.lesion) o.lesion(z);
+    }, 13, o.hit || { x: nod.x, y: nod.y, r: 12, z0: 6, z1: 9 });
+  }
+  const LUNGS = {
+    lung: { nodule: 1 },
+    /* 氣胸 (影像左側)：躺著時空氣浮在前外側，肺往內後方縮 */
+    lung_ptx: {
+      seed: 58, extra: -3, hit: { x: 56, y: 87, r: 17, z0: 4, z1: 10, more: [{ x: 37, y: 114, r: 13 }, { x: 84, y: 80, r: 13 }] },
+      pleura(z, R) {
+        const b = bump(z, 4, 10); if (!b) return;
+        const small = R.map(([x, y]) => [106 + (x - 106) * (1 - .24 * b), 188 + (y - 188) * (1 - .25 * b)]);
+        fill(R, AIR); fill(small, -800, v => v === AIR); line([...small, small[0]], .6, -250, v => v < -700);
+      }
+    },
+    /* 肺炎 (影像左側)：實變的肺變白，裡面仍有含氣的支氣管 */
+    lung_pneumonia: {
+      seed: 73, extra: 3, hit: { x: 64, y: 150, r: 27, z0: 14, z1: 20 },
+      lesion(z) {
+        const b = bump(z, 14, 20); if (!b) return;
+        const solid = v => v > -720 && v < 100, w = z * .7;
+        /* 由外到內越來越白的幾層，加上散在的小片，邊界才會模糊不規則 */
+        for (const [g, hu] of [[1.25, -690], [1.1, -480], [1, -230], [.88, 28]])
+          for (const [x, y, rx, ry, q] of [[62, 154, 25, 19, 0], [47, 142, 15, 14, 2], [78, 164, 15, 12, 4], [70, 136, 13, 9, 5]]) disc(x, y, rx * b * g + (g - 1) * 8, ry * b * g + (g - 1) * 8, hu, .3, .13, w + q, v => v < hu && v > -960);
+        const s = Math.sin(z * .8) * 2;                                                                  // 支氣管空氣影，各切面稍微移動
+        for (const [p, r] of [[[[92, 137], [78, 143 + s], [58, 153 + s]], [2, 1.1]], [[[78, 143 + s], [66, 136 - s], [52, 134]], [1.5, .9]], [[[76, 144 + s], [70, 158], [60, 167 + s]], [1.4, .9]]]) line(p, r, -930, solid);
+      }
+    },
+    /* 空洞 (影像右上肺)：厚壁白環，中間是空氣 */
+    lung_cavity: {
+      seed: 88, extra: -1, clear: { x: 192, y: 106, z: 5 }, hit: { x: 192, y: 106, r: 15, z0: 3, z1: 7 },
+      lesion(z) {
+        const b = bump(z, 3, 7); if (!b) return;
+        disc(192, 106, 15.5 * b, 14.5 * b, -650, 0, .06, z, isLung); disc(192, 106, 13 * b, 12 * b, 32, 0, .05, z * .5); disc(192.5, 105, 8.4 * b - 1, 7.4 * b - 1, AIR, .3, .08, z * .5);
+        for (const [x, y, r] of [[176, 122, 1.8], [205, 124, 1.6], [180, 90, 1.5]]) disc(x, y, r * b, r * b, -100, 0, 0, 0, isLung);
+      }
+    },
+    /* 肋膜積液 (影像左側)：液體沉在背側，前緣呈弧形，旁邊的肺被壓扁 */
+    lung_effusion: {
+      seed: 95, extra: 5, hit: { x: 66, y: 176, r: 14, z0: 14, z1: 21, more: [{ x: 43, y: 164, r: 12 }, { x: 94, y: 176, r: 12 }] },
+      pleura(z) {
+        const b = bump(z, 14, 21); if (!b) return;
+        const y = 189 - 27 * b, top = [[14, y - 30], [34, y - 10], [60, y], [92, y + 1], [122, y - 8]];
+        fill([...top, [122, 215], [14, 215]], 9, isLung); line(top.map(([x, v]) => [x, v - 2]), 2.6 * b, 38, isLung);
+      }
+    }
+  };
+  const isVesselBed = v => v < -500 && v > -990;
+
+  /* ---------- 腹部共用器官 ---------- */
+  function kidney(x, y, side, k, sinus, z) {                                                             // side=-1 為影像左側
+    if (k <= 0) return;
+    disc(x, y, 27 * k + 2, 24 * k + 2, -108, side * .5);
+    disc(x, y, 19 * k, 23 * k, 34, side * .5, .025, z * .1);
+    if (sinus > 0) { disc(x - side * 7, y - 3, 11 * sinus, 9 * sinus, -75, side * .3, .1, z * .3); disc(x - side * 6, y - 2, 4.5 * sinus, 3 * sinus, 12, side * .4); line([[x - side * 8, y - 3], [x - side * 24, y - 9]], 1.9 * sinus, 36); }
+  }
+  /* 腸道：壁、內容物、上方氣體 */
+  function bowel(x, y, rx, ry, gas, ph) {
+    disc(x, y, rx, ry, 44, ph, .05, ph); disc(x, y, rx - 2.2, ry - 2.2, 22, ph, .05, ph);
+    if (gas > 0) disc(x, y - ry * .3, (rx - 3) * gas, (ry - 3) * gas * .65, -900, 0, .06, ph);
+  }
+  const LIVER = [
+    [0, [[112, 86], [90, 78], [66, 82], [48, 100], [40, 126], [46, 150], [64, 166], [86, 164], [102, 148], [112, 132], [120, 114], [122, 98]]],
+    [8, [[158, 80], [124, 70], [86, 68], [54, 80], [35, 106], [32, 136], [43, 163], [66, 178], [92, 166], [104, 142], [126, 116], [150, 98]]],
+    [23, [[142, 80], [114, 71], [82, 69], [52, 82], [35, 108], [33, 138], [42, 160], [60, 166], [76, 150], [88, 130], [104, 112], [128, 98]]],
+    [37, [[96, 84], [86, 78], [70, 76], [52, 86], [37, 106], [34, 130], [38, 148], [50, 150], [60, 138], [68, 122], [80, 110], [90, 98]]],
+    [45, [[50, 118], [48, 114], [45, 113], [41, 116], [38, 121], [37, 127], [38, 133], [41, 136], [45, 135], [48, 131], [50, 126], [51, 122]]]];
+  const SPLEEN = [
+    [0, [[192, 132], [206, 142], [207, 158], [195, 172], [180, 178], [180, 168], [190, 156], [192, 144]]],
+    [9, [[204, 108], [220, 130], [216, 158], [198, 177], [174, 183], [178, 169], [196, 152], [202, 130]]],
+    [23, [[208, 120], [219, 134], [215, 154], [202, 170], [188, 174], [190, 164], [202, 150], [206, 134]]],
+    [31, [[212, 140], [215, 144], [213, 150], [209, 156], [204, 158], [204, 154], [208, 149], [210, 144]]]];
+
+  /* ---------- 腎臟與腰椎 ----------
+     o = {extra 體型, ph 腸道變化, stone 腎結石 (影像右側), left [中心, 半高] 影像右側腎臟的範圍, marrow 椎體密度, lesion(z), hit} */
+  function kidneys(o = {}) {
+    const body = padded({ rx: 112, ry: 77, cy: 129, fat: 12, muscle: 7, inside: FAT }, o.extra), [lc, lh] = o.left || [11.5, 11.5], ls = o.left ? lc : 12.5, stone = { x: 171, y: 158 };
+    const loops = [[96, 92, 12, 9, 0], [120, 88, 11, 9, 2], [146, 90, 12, 10, 1], [172, 94, 12, 10, 3], [104, 112, 11, 9, 4], [158, 114, 11, 9, 5], [184, 114, 10, 10, 6], [80, 112, 10, 10, 7], [132, 108, 11, 8, 8]];
+    return volume(z => {
+      trunk(z, body);
+      both(sx => disc(sx(14), 60, 17, 3.4, MUSCLE));                                                     // 腹直肌
+      if (z < 16) ribs(z, body, 17);
+      spine(z, 160, 15, true, o.marrow);
+      both(sx => { const r = key(z, [[0, 3], [23, 13]]); if (r > 4) disc(sx(24 + r * .25), 167, r, r * 1.15, MUSCLE); if (z > 8) disc(sx(46), 184, 12, 6, MUSCLE); });  // 腰大肌、腰方肌
+      if (z < 21) shape(key(z + 22, LIVER), 57);
+      if (z < 8) shape(key(z + 23, SPLEEN), 48);
+      const size = (c, h = 11.5) => Math.sqrt(Math.max(0, 1 - ((z - c) / h) ** 2)), sinus = c => clamp((6.5 - Math.abs(z - c)) / 3, 0, 1);
+      kidney(80, 160, -1, size(12.5), sinus(12.5), z); kidney(178, 158, 1, size(lc, lh), sinus(ls), z);
+      disc(136, 137, 7.6, 7.6, 42); disc(116, 139, 8.5, 6.4, 41);                                        // 主動脈、下腔靜脈
+      const pan = clamp(Math.min(z + 3, 11 - z) / 4, 0, 1);                                              // 胰臟
+      if (pan) { const p = [[98, 126], [116, 119], [140, 115], [166, 117], [186, 123]].map(([x, y]) => [x, y + z * .3]); line(p, [7.5 * pan, 5 * pan], 43); p.forEach(([x, y], i) => disc(x + 6, y + 1, 9 * pan, 6.6 * pan, 43, 0, .06, i * 2 + z * .2)); }
+      const more = clamp((z - 3) / 5, .55, 1);
+      loops.forEach(([x, y, rx, ry, p]) => {
+        p += o.ph || 0;
+        const s = more * (1.02 + .2 * Math.sin(z * .42 + p * 1.9)), X = x + 4 * Math.sin(z * .3 + p), Y = y + 2.5 * Math.cos(z * .36 + p * 2);
+        if (z < 11 && y > 100 || A[(Y | 0) * D + (X | 0)] > 50) return;
+        bowel(X, Y, rx * s, ry * s, .8 * Math.sin(z * .25 + p * 2.4) - .1, p + z * .05);
+      });
+      if (z > 11) { const s = clamp((z - 10) / 4, 0, 1); bowel(52, 132, 14 * s, 15 * s, .7, z * .1); }   // 升結腸
+      if (z > 6) bowel(206, 138, 9.5, 11, .55, 2 + z * .1);                                              // 降結腸
+      const n = o.stone && [2.4, 3.2, 2.4][z - 15]; if (n) disc(stone.x, stone.y, n, n * .9, 950, .4);   // 結石
+      if (o.lesion) o.lesion(z);
+    }, 9, o.hit || { x: stone.x, y: stone.y, r: 12, z0: 15, z1: 17 });
+  }
+
+  const KIDNEYS = {
+    kidney: { stone: 1 },
+    /* 輸尿管結石：影像右側 (病人左側)，腎臟下方、脊椎旁、腰大肌前面 */
+    kidney_ureter: {
+      extra: 2, ph: 1.7, left: [8, 9.5], hit: { x: 158, y: 148, r: 11, z0: 19, z1: 21 },
+      lesion(z) {
+        if (z > 10) disc(158, 148, 3.2, 3.2, 26);                                                        // 輸尿管，結石上方稍微脹大
+        if (z > 7 && z < 13) disc(168, 153, 7, 5.5, 12, .3);                                             // 腎盂積水
+        const n = [2.6, 3.2, 2.6][z - 19]; if (n) { disc(158, 148, n + 2, n + 2, 40); disc(158, 148, n, n, 880); }
+      }
+    },
+    /* 腰椎壓迫性骨折：椎體裂開，前緣碎片往前移 */
+    kidney_vertfx: {
+      extra: 6, ph: 3.1, marrow: 250, hit: { x: 128, y: 156, r: 18, z0: 6, z1: 10 },
+      lesion(z) {
+        const b = bump(z, 6, 10); if (!b) return;
+        const w = (z - 8) * .8, crack = (p, r = 1.1) => line(p, r * (.7 + .5 * b), 15, v => v > 60);
+        disc(128, 149, 23, 8, 45, 0, .05, 1, v => v < 0);                                                // 椎體前方血腫
+        disc(116, 146.5 - 2 * b, 6, 3, 640, -.4); disc(116, 146.5 - 2 * b, 4, 1.4, 180, -.4); disc(131, 144.5 - 2 * b, 7.5, 3, 640, .12); disc(131, 144.5 - 2 * b, 5.4, 1.4, 180, .12);
+        crack([[109, 154 + w], [118, 152.5], [126, 151 + w], [136, 150], [147, 154]], 1.3);
+        crack([[126, 151 + w], [129, 160], [124, 167], [126, 174]]); crack([[129, 160], [138, 163 - w], [147, 162]], .9);
+      }
+    }
+  };
+
+  /* ---------- 上腹部 ----------
+     o = {extra 體型, cyst 肝囊腫, spleen 自訂脾臟畫法, aneurysm(z) 主動脈瘤半徑, lesion(z), hit, sigma 雜訊} */
+  function liver(o = {}) {
+    const body = padded({ rx: 113, ry: 78, cy: 129, fat: 11, muscle: 6.5, inside: LUNG }, o.extra);
+    const cyst = { x: 70, y: 116 };
+    return volume(z => {
+      trunk(z, body);
+      const inner = key(z, [[0, .3], [5, .86], [10, 1.02]]);                                             // 往下肺底漸漸消失，換成腹腔脂肪
+      if (inner < 1) { disc(128, 122 - (1 - inner) * 12, 98 * inner, 62 * inner, FAT); if (z < 6) disc(134, 112, 30, 26, -40); }
+      else fill(wallRing(body, 17.5 + body.extra), FAT);
+      ribs(z, body, 15.5); spine(z, 163, 14);
+      if (z < 4) { const s = 1 - z * .15; disc(146, 98, 38 * s, 22 * s, 46, .25, .03, 1); disc(152, 100, 22 * s, 10 * s, 39, .25); }   // 心臟底部
+      both(sx => line([[sx(4), 144], [sx(15), 152], [sx(19), 168]], [2.4, 1.6], 50));                    // 橫膈腳
+      const st = key(z, [[0, .55], [6, 1], [16, .95], [23, .75]]), sx = key(z, [[0, 178], [8, 176], [23, 164]]), sy = key(z, [[0, 124], [8, 114], [23, 98]]);
+      if (z > 1) { disc(sx, sy, 30 * st, 23 * st, 46, -.5, .055, 1 + z * .06); disc(sx, sy, 27 * st, 20 * st, 14, -.5, .055, 1 + z * .06); }                      // 胃
+      const level = sy - 5; for (let y = 0; y < level; y++) for (let x = 140; x < 212; x++) { const i = y * D + x; if (A[i] === 14) A[i] = -960; }  // 胃內氣體浮在上方
+      if (o.spleen) o.spleen(z, key(z, SPLEEN)); else if (z >= 1) shape(key(z, SPLEEN), 49);
+      if (z > 13) bowel(203, 110, 9 * clamp((z - 12) / 3, 0, 1), 10 * clamp((z - 12) / 3, 0, 1), .75, 1 + z * .08);                     // 結腸脾彎
+      if (z > 16) { const k = Math.sqrt(clamp((z - 16) / 9, 0, 1)); kidney(82, 166, -1, k * .9, 0, z); kidney(177, 164, 1, k, 0, z); }
+      if (z > 14 && !o.aneurysm) for (let i = 0; i < 7; i++) disc(118 + i * 8, 124 - i * 1.2, 6, 5.4, 42, 0, .08, i * 2 + z * .2);                     // 胰臟
+      const LV = curve(key(z, LIVER)), inLiver = v => v === 58;
+      fill(LV, 58);
+      if (z > 5) line([[128, 68], [124, 84], [122, 96]], [2.6, .8], -80);                                // 肝裂
+      disc(110, 143, 9, 7.4, 41); disc(138, 146, 8.6, 8.6, 42);                                          // 下腔靜脈、主動脈
+      if (o.aneurysm) o.aneurysm(z);
+      /* 肝內血管：未打顯影劑時比肝臟略暗，會跨越多張切面延伸 */
+      const sw = z * .05, veins = [[[106, 136], [86, 124], [64, 104 + z]], [[108, 134], [100, 112], [90 + z, 86]], [[104, 142], [84, 146], [56, 150 - z * .5]], [[112, 130], [122, 106], [138, 90]]];
+      veins.forEach((p, i) => { const r = clamp(2.8 - Math.abs(z - 5 - i * 2.5) * .28, 0, 2.6); if (r > .3) line(p.map(([x, y]) => [x + 4 * Math.sin(sw + i), y]), [r, r * .4], 43, inLiver); });
+      for (let i = 0; i < 9; i++) disc(56 + (i * 37) % 52 + 3 * Math.sin(z * .3 + i), 88 + (i * 23) % 62 + 2 * Math.cos(z * .3 + i), 1.5, 1.3, 45, 0, 0, 0, inLiver);
+      const n = o.cyst && [8, 11.5, 12.5, 11.5, 8][z - 15]; if (n) disc(cyst.x, cyst.y, n, n, 7);        // 囊腫
+      if (o.lesion) o.lesion(z);
+    }, o.sigma || 8, o.hit || { x: cyst.x, y: cyst.y, r: 15, z0: 15, z1: 19 });
+  }
+
+  const LIVERS = {
+    liver: { cyst: 1 },
+    /* 膽結石：肝臟下緣的暗色膽囊，結石沉在底部 */
+    liver_gallstone: {
+      extra: 6, sigma: 7, hit: { x: 97, y: 116, r: 13, z0: 16, z1: 19 },
+      lesion(z) {
+        const b = bump(z, 13, 22); if (!b) return;
+        disc(97, 111, 11.5 * b, 16 * b, 40, .25, .03, 1); disc(97, 111, 10 * b, 14.5 * b, 7, .25, .03, 1);
+        const n = [2.8, 3.8, 3.8, 2.8][z - 16]; if (n) { disc(96, 121, n, n * .9, 420); disc(96, 121, n * .5, n * .45, 230); disc(102, 118.5, n * .55, n * .55, 380); }
+      }
+    },
+    /* 脾臟血腫：影像右側，較亮的積血包住被壓小的脾臟 */
+    liver_spleen: {
+      extra: -3, sigma: 5.5, hit: { x: 199, y: 148, r: 23, z0: 5, z1: 10, more: [{ x: 209, y: 120, r: 12 }, { x: 190, y: 173, r: 12 }] },
+      spleen(z, p) {
+        const b = bump(z, 5, 10), about = (f, dx) => p.map(([x, y]) => [200 + (x - 200) * f + dx, 148 + (y - 148) * f]);
+        if (b) shape(about(1.1 + .12 * b, -5 * b), 78, v => v < 0);
+        if (z >= 1) shape(about(1 - .24 * b, -8 * b), 43);
+      }
+    },
+    /* 腹主動脈瘤：脊椎正前方，外圍血栓較暗，管壁有鈣化 */
+    liver_aaa: {
+      extra: 3, hit: { x: 136, y: 134, r: 21, z0: 14, z1: 20 },
+      aneurysm(z) {
+        const b = bump(z, 14, 20); if (!b) return;
+        const r = 9 + 13 * b, y = 146 - (r - 9) * .95;
+        disc(136, y, r + 1, r + .6, 46, 0, .02, 1); disc(136, y, r - .6, r - 1, 28, 0, .02, 1); disc(138, y + r * .12, r * .66, r * .62, 46, 0, .03, 2);
+        for (const [a, n] of [[.3, .5], [1.9, .35], [3.4, .6], [4.9, .4]]) line([0, .5, 1].map(t => [136 + Math.cos(a + n * t) * r, y + Math.sin(a + n * t) * r]), .8, 600);
+      }
+    }
+  };
+
+  /* ---------- 臉部 ----------
+     o = {zoom, arch 病人右側 (影像左側) 顴弓凹陷骨折, sinus 上頜竇積液, nose 鼻骨骨折, hit} */
+  function face(o = {}) {
+    const HEAD = [
+      [0, [[0, 34], [10, 38], [30, 46], [56, 60], [70, 88], [76, 124], [76, 160], [62, 196], [34, 218], [0, 226]]],
+      [8, [[0, 20], [9, 30], [26, 46], [54, 54], [75, 82], [81, 116], [78, 152], [64, 192], [34, 216], [0, 222]]],
+      [16, [[0, 28], [12, 38], [34, 44], [57, 58], [72, 86], [77, 118], [72, 150], [58, 184], [32, 206], [0, 212]]],
+      [23, [[0, 34], [16, 37], [38, 47], [57, 68], [68, 96], [71, 122], [64, 150], [52, 178], [30, 198], [0, 204]]]];
+    const BONE = 1150;
+    return volume(z => {
+      const half = key(z, HEAD), on = (a, b) => z >= a && z <= b, bend = o.nose ? 7 * bump(z, 3, 9) : 0, swell = o.arch ? clamp((5 - Math.abs(z - 7)) / 3, 0, 1) : 0;
+      const tilt = ([x, y]) => [x + bend * clamp((50 - y) / 20, 0, 1), y];                               // 鼻梁歪斜：越靠近鼻尖偏越多
+      const outline = inset => {
+        const f = 1 - inset / 82, p = half.map(([x, y]) => [x * f, 124 + (y - 124) * f]);
+        return [...p.map(([x, y]) => [MID + x, y]), ...p.slice(1, -1).reverse().map(([x, y]) => [MID - x - (y > 60 && y < 130 ? 5 * swell : 0), y])].map(tilt);
+      };
+      shape(outline(0), 40); shape(outline(2), -85);
+      if (on(5, 16)) both(sx => { line([[sx(80), 122], [sx(88), 132], [sx(86), 146]], 1.8, 60); });      // 耳朵
+      disc(MID, 122, 50, 58, 48, 0, .03, z * .1);                                                        // 深部軟組織
+      if (swell) disc(MID - 73, 98, 4.5 * swell, 20 * swell, 30, .1);                                    // 右臉腫脹
+      /* 後半部：上方是後顱窩，往下變成頸部肌肉與頸椎 */
+      const sk = key(z, [[0, 1], [7, .86], [11, .5]]);
+      if (z > 7) {
+        const n = clamp((z - 7) / 4, 0, 1);
+        both(sx => { disc(sx(18), 184, 17 * n, 14 * n, 56); disc(sx(38), 172, 14 * n, 11 * n, 56, sx(0) > sx(1) ? -.6 : .6); disc(sx(58), 152, 8 * n, 13 * n, 57); });
+      }
+      if (z < 11) { disc(MID, 172, 66 * sk, 47 * sk, BONE); disc(MID, 172, 62 * sk, 43 * sk, 600); disc(MID, 172, 60 * sk, 41 * sk, BONE); disc(MID, 172, 56 * sk, 37 * sk, 36); }
+      if (z > 10) {                                                                                      // 第一、二頸椎
+        const c1 = z < 16; disc(MID, 146, 11, 9, 20);
+        both(sx => { disc(sx(22), 142, 9, 8, 850); disc(sx(22), 142, 7, 6, 450); line([[sx(24), 148], [sx(18), 162], [sx(0), 168]], c1 ? 2.2 : 3, 900); if (c1) line([[sx(18), 136], [sx(0), 129]], 2, 1000); });
+        disc(MID, 138, c1 ? 5.5 : 12, c1 ? 5.5 : 8, 950); disc(MID, 138, c1 ? 3.6 : 9.5, c1 ? 3.6 : 5.6, 420); disc(MID, 153, 8, 7, 34);
+      }
+      if (z < 11) {                                                                                      // 顱底：斜坡、岩骨、乳突氣房
+        disc(MID, 130, 13, 9, 900); disc(MID, 130, 10, 6, 350);
+        both(sx => {
+          line([[sx(16), 130], [sx(34), 136], [sx(54), 142]], [5, 9], 950); disc(sx(59), 144, 11, 13, 800);
+          for (let i = 0; i < 9; i++) disc(sx(54 + (i * 5) % 13), 136 + (i * 7) % 18, 1.7, 1.6, -750);
+          line([[sx(50), 130], [sx(66), 129]], 1.7, AIR);                                                // 外耳道
+          line([[sx(60), 134], [sx(66), 128]], 3, BONE);
+        });
+      }
+      /* 眼眶與篩竇 */
+      if (z < 5) {
+        const g = 1 - z * .14;
+        both((sx, s) => {
+          disc(sx(32), 78, 19 * g, 25 * g, -85, s * .3);
+          disc(sx(33), 68, 14.5 * g, 14.5 * g, 60); disc(sx(33), 68, 13 * g, 13 * g, 12); disc(sx(33), 57.5, 5 * g, 2.6 * g, 90);
+          line([[sx(31), 82], [sx(22), 104]], 2, 38);
+          line([[sx(54), 70], [sx(48), 90], [sx(34), 108]], [3.4, 2.2], BONE);                           // 眼眶外側壁
+          line([[sx(13), 54], [sx(14), 80], [sx(17), 106]], .9, 700);
+          disc(sx(62), 98, 7, 17, 58, -s * .1);                                                          // 顳肌
+        });
+        for (let i = 0; i < 5; i++) both(sx => disc(sx(6.4), 60 + i * 10, 4.6 + (i % 2) * .8, 4 + (i % 3) * .5, AIR, 0, .08, i * 2));
+      }
+      if (z < 7) { disc(MID, 114, 15, 9, 800); both(sx => disc(sx(7), 114, 6, 7.4, AIR)); }              // 蝶竇
+      /* 鼻腔：空氣、鼻中隔、鼻甲 */
+      if (z > 2 && z < 18) {
+        line([[MID, 34], [MID, 48]].map(tilt), bend ? [4, 9] : [1, 7], 40); shape([[MID - 9, 46], [MID - 13, 70], [MID - 12, 104], [MID, 112], [MID + 12, 104], [MID + 13, 70], [MID + 9, 46], [MID, 40]].map(tilt), AIR);
+        line([tilt([MID, 44]), [MID + 1.4, 74], [MID, 106]], .9, 420);
+        both(sx => { line([[sx(8), 62], [sx(7), 78], [sx(8), 94]], 2.6, 48); line([[sx(8), 64], [sx(8), 92]], .6, 350); });
+        if (o.nose && on(4, 8)) {                                                                        // 鼻骨斷裂，整個鼻梁偏向影像右側
+          for (const p of [[[3, 27], [0.5, 35]], [[-6.5, 38], [-11, 50]], [[9, 28], [13, 35.5]], [[8.5, 39.5], [11, 50]]]) line(p.map(([x, y]) => [MID + x, y]), 1.5, 1050);
+        } else both(sx => line([[sx(3), 32], [sx(11), 48]].map(tilt), 1.1, z < 9 ? 800 : 120));                           // 鼻骨 / 鼻軟骨
+      }
+      if (z > 7) disc(MID, 120, key(z, [[8, 6], [13, 12], [23, 11]]), key(z, [[8, 4], [13, 6], [23, 8]]), AIR, 0, .05, 1);              // 咽部
+      /* 上頜竇：骨壁包著空氣 */
+      const m = key(z, [[3, 0], [5, .55], [10, 1], [13, .95], [17, .3]]);
+      if (m > .35 && z < 17) both(sx => {
+        const tri = f => [[15, 60], [28, 55], [43, 64], [41, 80], [29, 99], [17, 90]].map(([x, y]) => [sx(29 + (x - 29) * f), 76 + (y - 76) * f]);
+        shape(tri(m + .11), 950); shape(tri(m), AIR);
+        if (o.sinus && sx(0) > sx(1)) {                                                                  // 右上頜竇積液：平躺時液體沉在影像下方，液面水平
+          const b = bump(z, 6, 11), level = 97 - 21 * b; if (!b) return;
+          const [x0, y0] = enlarge([sx(46), level]), [x1, y1] = enlarge([sx(14), 104]);
+          for (let y = Math.round(y0); y < y1; y++) for (let x = x0 | 0; x < x1; x++) if (A[y * D + x] === AIR) A[y * D + x] = 18;
+        }
+      });
+      /* 顴骨與顴骨弓 */
+      if (on(2, 12)) both(sx => { const s = clamp((6 - Math.abs(z - 7)) / 3, .4, 1); line([[sx(43), 60], [sx(51), 65], [sx(56), 73]], [3.4 * s, 4.6 * s], BONE); line([[sx(47), 63], [sx(54), 70]], 1.7 * s, 450); });
+      if (on(5, 9)) {
+        both(sx => { disc(sx(58), 98, 7, 15, 58); });                                                    // 弓內側的顳肌
+        const r = [1.6, 2.2, 2.4, 2.2, 1.6][z - 5], full = curve([[56, 73], [66, 84], [71, 98], [70, 113], [63, 128]]).slice(0, 21);
+        line(full.map(([x, y]) => [MID + x, y]), r, BONE);                                               // 正常側
+        const cut = (a, b) => line([a, b].map(([x, y]) => [MID - x, y]), r, BONE);
+        if (!o.arch) line(full.map(([x, y]) => [MID - x, y]), r, BONE);
+        else { cut([56, 73], [67, 86]); cut([64, 89], [58, 100]); cut([60.5, 103], [69, 113]); cut([69, 113], [63, 128]); }                      // 斷開並向內凹陷
+      }
+      /* 翼突、下頜骨、咀嚼肌 */
+      if (on(8, 17)) both(sx => { line([[sx(20), 101], [sx(28), 114]], 1.3, 950); line([[sx(19), 101], [sx(18), 114]], 1.2, 900); });
+      if (z > 6) both((sx, s) => {
+        disc(sx(38), 112, 9, 12, 57, -s * .3); if (z > 9) disc(sx(63), 100, 6.5, 17, 58, s * .1, 0, 0, isSoft);
+        if (on(7, 11)) { disc(sx(56), 121, 7.5, 4.6, BONE, s * .2); disc(sx(56), 121, 5, 2.6, 450); if (z > 7) line([[sx(52), 96], [sx(53), 104]], 1.7, BONE); }
+        if (z > 11) { const y = key(z, [[12, 100], [23, 88]]), p = [[sx(52), y], [sx(54), 110], [sx(55), 122]]; line(p, 3.2, BONE); line(p, 1.1, 350); disc(sx(61), 134, 7, 11, 5, 0, 0, 0, isSoft); }
+      });
+      /* 上下牙弓與舌頭 */
+      if (z > 15) {
+        const up = z < 20, arch = curve([[-31, 88], [-28, 68], [-15, 54], [0, 49], [15, 54], [28, 68], [31, 88]]).slice(0, 31).map(([x, y]) => [MID + x, y]);
+        if (z < 18) { disc(MID, 74, 25, 21, 620, 0, .02); disc(MID, 76, 22, 17, z < 17 ? 260 : 120, 0, .03, 1); } else disc(MID, 86, 25, 27, 52);                  // 硬顎 / 舌
+        line(arch, 5, up ? 750 : 900);
+        if (z > 17) for (let i = 1; i < arch.length - 1; i += 2) { disc(...arch[i], 2.8, 3.2, 1900); }
+        if (z > 21) both(sx => line([[sx(31), 86], [sx(44), 92], [sx(52), 98]], 3.6, BONE));             // 下頜體
+      }
+    }, 11, o.hit || { x: 66, y: 99, r: 16, z0: 5, z1: 9 }, o.zoom || 1.1);
+  }
+  const FACES = {
+    face: { arch: 1 },
+    face_sinus: { sinus: 1, zoom: 1.13, hit: { x: 99, y: 80, r: 18, z0: 7, z1: 11 } },
+    face_nose: { nose: 1, zoom: 1.07, hit: { x: 131, y: 39, r: 13, z0: 4, z1: 8 } }
+  };
+
+  /* 第一次用到才計算，只保留最近 2 份 */
+  const ctMakers = {};
+  for (const [make, list] of [[brain, BRAIN], [lung, LUNGS], [kidneys, KIDNEYS], [liver, LIVERS], [face, FACES]])
+    for (const part in list) ctMakers[part] = () => make(list[part]);
+  const ct = cached(part => ctMakers[part](), 2);
+
+  return { W, H, S, hits, hitsMore, outside, expose, ct };
+})();
+
+</script>
+<script>
+/* 病人資料與所有文字。part 對應 body.js 裡的部位名稱。 */
+const WINDOWS = [
+  { id: 'brain', name: '腦窗', w: 80, l: 40 },
+  { id: 'lung', name: '肺窗', w: 1500, l: -600 },
+  { id: 'bone', name: '骨窗', w: 2000, l: 500 },
+  { id: 'abd', name: '腹部窗', w: 400, l: 40 }
+];
+
+const CASES = [
+  { id: 1, type: 'xray', part: 'hand', name: '阿翔，22 歲', why: '打籃球「吃蘿蔔乾」，無名指又腫又痛。手掌厚約 2.5 公分。', target: 25,
+    look: { skin: '#eeb48c', cloth: '#eeb48c', hair: '#2b2018', top: '#2a6fdb' },
+    find: '手指近端指骨骨折', text: '骨頭邊緣原本應該連續平滑，這裡卻斷開並錯位。骨骼含鈣，擋下較多 X 光，所以看起來是白色。',
+    hint: '沿著每根手指的骨頭邊緣看，哪一根不連續？', fact: '曝光不足時，數位 X 光片會布滿雜訊顆粒。',
+    talk: ['我手好痛', '還能打下一場嗎？', '手指越來越腫了', '手要一直這樣張開嗎？', '隊友還在外面等我', '可以先冰敷嗎？', '拍一張要這麼久喔？', '我手開始抖了', '還沒好嗎？', '手指快撐不住了', '比賽都要結束了啦', '拜託，快一點'] },
+  { id: 2, type: 'xray', part: 'kid', name: '小米，3 歲', why: '家長說桌上的硬幣不見了，小米一直流口水。胸部厚約 12 公分。', target: 43, breath: 1,
+    look: { skin: '#f6c7a4', cloth: '#ff8f6b', hair: '#5b3520', top: '#ff8f6b', kid: 1 },
+    find: '硬幣卡在食道', text: '金屬幾乎擋住所有 X 光，所以特別亮白。兒童對輻射較敏感，更要用剛好夠用的劑量。',
+    hint: '金屬會是整張片子裡最白、邊緣最銳利的東西。', fact: '鈕扣電池在 X 光片上很像硬幣，卻會灼傷食道；懷疑誤吞要立刻送急診。',
+    talk: ['我要找媽媽', '好了沒～', '我想回家', '這裡黑黑的', '喉嚨怪怪的', '我可以動了嗎？', '我要抱抱', '小熊也要拍', '不好玩了', '我不要站了', '媽媽在哪裡？', '嗚……我要哭了喔'] },
+  { id: 3, type: 'xray', part: 'chest', name: '陳伯伯，61 歲', why: '例行健康檢查，沒有不舒服。胸部厚約 22 公分。', target: 68, breath: 1,
+    look: { skin: '#dfa27c', cloth: '#7fb7a6', hair: '#d9d5cc', top: '#3f8f7b' },
+    find: '肺部有一顆小結節', text: '肺裡充滿空氣，所以是黑的；這個小圓點比周圍白。結節多數是良性，通常由醫師安排電腦斷層 (CT) 進一步確認。',
+    hint: '比較左右兩側的肺野，找一顆孤立的淡白圓點。', fact: '吸飽氣再拍，肺部展開，影像才清楚。',
+    talk: ['還要多久啊？', '我早餐還沒吃呢', '少年仔，慢慢來，但不要太慢', '這樣站對嗎？', '我憋氣憋得臉都紅了', '後面還有人在排隊喔', '我等一下還要去抽血', '站久了腰會痠', '以前拍比較快吧', '是機器壞了嗎？', '我肚子咕嚕咕嚕叫了', '再不好我要坐下囉'] },
+  { id: 4, type: 'xray', part: 'forearm', name: '小傑，19 歲', why: '玩滑板跌倒，用手撐地，手腕上方腫了起來。前臂厚約 5 公分。', target: 33,
+    look: { skin: '#d99a6c', cloth: '#d99a6c', hair: '#6a2f1a', top: '#7a4bb5' },
+    find: '橈骨遠端骨折', text: '跌倒時用手撐地，力量常集中在靠近手腕的橈骨。這裡的骨頭邊緣出現斷裂和歪斜。',
+    hint: '前臂有兩根長骨，看看比較粗的那根靠近手腕的地方。', fact: '同一種部位，越厚通常需要越多曝光；胸部充滿空氣，不能只看厚度。',
+    talk: ['手舉得好痠', '可以快點嗎？', '我的滑板還在外面', '手腕動一下就痛', '下次我會戴護具', '會不會要打石膏？', '桌子好冰', '我可以換個姿勢嗎？', '手麻麻的', '到底拍了沒？', '我媽快打電話來了', '真的撐不住了啦'] },
+  { id: 5, type: 'xray', part: 'foot', name: '阿玲，35 歲', why: '踩到生鏽鐵釘，拔出來後走路還是刺痛。足部厚約 6 公分。', target: 37,
+    look: { skin: '#f0bd98', cloth: '#f0bd98', hair: '#17130a', top: '#c8472f', long: 1 },
+    find: '有一小截鐵釘留在腳裡', text: '金屬密度高，X 光很難穿過，所以碎片會顯得又白又銳利。玻璃通常也看得到，木頭或塑膠就不一定了。',
+    hint: '骨頭的邊緣是圓滑的，找一條又直又亮的東西。', fact: 'X 光片看不到木刺時，醫師可能會改用超音波來找。',
+    talk: ['腳好酸', '我可以放下來了嗎？', '踩到的那下超痛', '需要打破傷風嗎？', '腳這樣擺好累', '傷口一直刺刺的', '等一下還要接小孩', '腳底開始抽筋了', '怎麼還沒拍完？', '腳快擺不住了', '早知道就穿厚一點的鞋', '拜託幫我快一點'] },
+  { id: 6, type: 'ct', part: 'brain', name: '阿國，48 歲', why: '騎車摔倒撞到頭，之後一直頭痛想吐。醫師要看腦組織有沒有出血。', win: 'brain',
+    look: { skin: '#e5ab83', cloth: '#5b6f86', hair: '#3a3a3a', top: '#5b6f86' },
+    find: '顱內出血', text: '急性出血的密度通常比腦組織高，在 CT 上看起來比較白。CT 掃描快速，是頭部外傷急診常用的檢查。',
+    hint: '左右腦應該大致對稱，找出只有一邊才有的亮白區域。', fact: '出血在 CT 上會隨時間變暗，亮白色通常代表是最近發生的。',
+    talk: ['頭好暈', '燈可以暗一點嗎？', '我的車有人牽走嗎？', '有點想吐', '我的安全帽呢？', '頭要固定多久？', '家人知道我在這裡嗎？', '太陽穴一直跳', '檢查完了嗎？', '這個枕頭好硬', '我可以抓一下鼻子嗎？', '放射師，拜託快一點'] },
+  { id: 7, type: 'ct', part: 'lung', name: '陳伯伯，61 歲', why: '胸部 X 光發現小白點，回來做 CT，確認肺裡結節的位置與大小。', win: 'lung',
+    look: { skin: '#dfa27c', cloth: '#7fb7a6', hair: '#d9d5cc', top: '#3f8f7b' },
+    find: '肺結節，位置確認', text: 'X 光把整個胸部疊成一張，CT 則一片一片看，所以能確認結節的位置和大小。血管會連續出現在很多張切面，結節只出現在幾張。',
+    hint: '前後滑動切面：血管會延伸，結節會突然出現又消失。', fact: 'CT 把身體切成一片片來看，不會前後重疊。',
+    talk: ['又是我，這次要多久？', '機器聲音好大', '我孫子在等我吃飯', '手舉這麼高好痠喔', '這個床有點硬', '還要再吸一次氣嗎？', '那個小白點要不要緊？', '這圈圈會轉喔？', '好了可以叫我嗎？', '我快睡著了', '湯都要涼掉囉', '年輕人，加緊腳步啊'] },
+  { id: 8, type: 'ct', part: 'kidney', name: '雅婷，29 歲', why: '突然腰痛，痛到冒冷汗，尿液帶血。醫師懷疑是泌尿道結石，放射師已確認她沒有懷孕。', win: 'abd',
+    look: { skin: '#f3c3a0', cloth: '#d9a62e', hair: '#4a2a1c', top: '#d05a86', long: 1 },
+    find: '腎結石', text: '結石在 CT 上通常是很亮的小白點，堵住尿液通道時會引起劇烈絞痛。這種檢查通常不需要打顯影劑，也能用較低的劑量完成。',
+    hint: '脊椎兩側各有一顆腎臟，找找裡面有沒有特別亮的小點。', fact: '不打顯影劑的低劑量 CT，就能找到大多數結石。',
+    talk: ['腰痛到坐不住', '可以先讓我緩一下嗎？', '我連躺都躺不平', '一陣一陣地絞痛', '我一直在冒冷汗', '有止痛藥嗎？', '以後我會多喝水', '痛到說不出話', '還要躺多久？', '我可以側躺嗎？', '又開始痛了', '真的受不了了'] },
+  { id: 9, type: 'ct', part: 'face', name: '志豪，26 歲', why: '車禍撞到臉，右臉頰腫痛。醫師要看臉部骨頭有沒有斷。', win: 'bone',
+    look: { skin: '#dba27a', cloth: '#30475e', hair: '#1f1a17', top: '#30475e' },
+    find: '顴弓骨折', text: '骨窗能把很硬的骨頭分出層次，細小的斷裂才看得到。臉部骨頭又薄又複雜，CT 比一般 X 光清楚得多。',
+    hint: '比較左右臉頰外側那道細細的骨頭，哪一邊斷開了？', fact: '同一次掃描，換個窗位就能看不同的組織。',
+    talk: ['臉好脹', '講話都會痛', '還沒掃完嗎？', '我的臉會歪掉嗎？', '嘴巴張不太開', '鼻子塞塞的', '臉頰一碰就痛', '我的車還在路邊', '下巴不能動嗎？', '等一下可以喝水嗎？', '可以給我冰袋嗎？', '快好了吧？'] },
+  { id: 10, type: 'ct', part: 'liver', name: '淑芬，52 歲', why: '健檢超音波看到肝臟有個小圓影，但不夠清楚。沒有症狀，安排 CT 確認。', win: 'abd',
+    look: { skin: '#efbb95', cloth: '#4f8a9e', hair: '#5d4037', top: '#4f8a9e', long: 1 },
+    find: '肝臟囊腫', text: '囊腫裡面是液體，密度比肝臟低，所以是邊緣清楚的暗色圓形。單純的肝囊腫很常見，多數不需要治療。',
+    hint: '肝臟是影像左側最大的器官，找一個比周圍暗的圓形。', fact: '影像左側是病人的右側，就像面對面看著病人。',
+    talk: ['我請假只請半天', '這樣躺著好冷', '等等還要開會', '可以給我一條毯子嗎？', '我空腹到現在耶', '會不會是不好的東西？', '老闆一定在找我了', '手機放外面安全嗎？', '停車費一直在跳', '還有幾張要掃？', '我有點緊張', '再晚就趕不上了'] }
+];
+
+/* ---------- 題庫擴充：第 11~50 題 ----------
+   欄位：id, 部位, 姓名年齡, 病情, 適當曝光或正確窗位, 外觀, 找到什麼, 說明, 提示, 知識句, 對話（以 | 分隔，由客氣到著急） */
+const LOOKS = {
+  boy: { skin: '#eeb48c', cloth: '#4f7fc4', hair: '#2b2018', top: '#2a6fdb' },
+  girl: { skin: '#f3c3a0', cloth: '#d98a4e', hair: '#3a2219', top: '#d05a86', long: 1 },
+  man: { skin: '#dba27a', cloth: '#5b6f86', hair: '#2f2a27', top: '#30475e' },
+  lady: { skin: '#efbb95', cloth: '#4f8a9e', hair: '#5d4037', top: '#4f8a9e', long: 1 },
+  grandpa: { skin: '#dfa27c', cloth: '#7fb7a6', hair: '#d9d5cc', top: '#3f8f7b' },
+  grandma: { skin: '#e8b795', cloth: '#a58bbd', hair: '#cfcac2', top: '#8a6aa8', long: 1 },
+  kid: { skin: '#f6c7a4', cloth: '#ffb14e', hair: '#5b3520', top: '#ff8f6b', kid: 1 }
+};
+const MORE = [
+  /* X 光：手 */
+  [11, 'hand_boxer', '阿凱，20 歲', '一時生氣捶了牆壁，小指下方的手背腫起來。', 25, 'boy', '第五掌骨頸骨折', '握拳撞擊時，力量常集中在小指那側的掌骨，靠近指節的地方最容易斷，俗稱「拳擊手骨折」。', '看手掌裡的五根長骨，小指那一根的前端有沒有歪掉？', '握拳撞擊造成的掌骨骨折，俗稱拳擊手骨折。', '手背好脹|我以後不捶牆了|手要放平嗎？|千萬別跟我媽說|指節凹下去了耶|還要擺多久？|牆壁好像沒事|手背痛到發燙了'],
+  [12, 'hand_thumb', '小婕，18 歲', '打排球時大拇指被球撞到，不敢用力。', 25, 'girl', '拇指近端指骨骨折', '拇指只有兩節指骨。這裡的骨頭邊緣突然中斷，出現一條黑色裂縫。', '看看拇指的骨頭，邊緣是不是一路平滑？', '拇指有兩節指骨，其他手指各有三節。', '大拇指不敢動|剛剛那球好重|打字會不會很難？|我是主攻手耶|這樣擺對嗎？|拇指一跳一跳地痛|教練在催我了|可以讓我把手收回來嗎？'],
+  [13, 'hand_needle', '秀琴阿姨，56 歲', '縫衣服時針斷了，找不到另外半截，食指刺痛。', 25, 'lady', '斷針留在食指裡', '縫衣針是金屬，X 光很難穿過，所以又細又亮。拍片能幫醫師知道針的位置和深度。', '骨頭不會又細又直，找一條特別亮的細線。', '取異物前常會拍不同角度，確認它的深淺位置。', '那半截針到底在哪？|食指碰到就刺|衣服還沒縫完呢|以後要戴頂針了|會不會跑到別的地方？|手指要伸直喔？|請問好了沒呀？|越想越緊張了'],
+  [14, 'hand_disloc', '大偉，24 歲', '接球時中指被往後扳，手指變形了。', 25, 'boy', '中指關節脫位', '關節兩端的骨頭原本應該對齊，這裡卻錯開了。脫位復位後，通常還會再拍一張確認。', '比較每根手指的關節，哪一個沒有對齊？', '脫位是關節錯開，骨折是骨頭斷裂，兩者可能同時發生。', '我的中指歪掉了|不要叫我彎手指|可以直接拉回去嗎？|看起來好可怕|中指比旁邊腫一倍|我不敢看|能不能先幫我處理？|中指真的好痛'],
+  [15, 'hand_tip', '小芸，16 歲', '食指指尖被車門夾到，指甲下面都是瘀血。', 25, 'girl', '食指末節指骨骨折', '指尖最末端的小骨頭裂開了。夾傷常造成這種骨折，瘀血也會讓指尖脹痛。', '看食指最末端那一節小骨頭，有沒有裂開？', '手指最末端那節骨頭，叫做末節指骨。', '指甲變黑了|車門好大力|指尖脹脹的|我明天要考試耶|還能彈鋼琴嗎？|指甲會掉嗎？|可以吹一吹嗎？|指尖像心跳一樣在痛'],
+  /* X 光：前臂 */
+  [16, 'forearm_ulna', '阿哲，27 歲', '用手臂擋住掉下來的木板，小指側的前臂腫痛。', 33, 'man', '尺骨骨幹骨折', '前臂有橈骨和尺骨兩根長骨。直接撞擊小指側，容易讓尺骨中段斷裂。', '前臂有兩根長骨，看小指那一側的中段。', '前臂有兩根長骨：拇指側是橈骨，小指側是尺骨。', '我只是擋一下而已|手臂抬不太起來|木板還蠻重的|工地還在等我|手要轉哪一面？|護腕可以戴回去嗎？|手臂快沒力了|師傅又打來了'],
+  [17, 'forearm_radius', '小宇，17 歲', '騎腳踏車摔倒，前臂中間明顯變形。', 33, 'boy', '橈骨骨幹骨折', '橈骨中段斷開並且錯位。拍前臂時通常會把手腕和手肘都拍進去，避免漏掉關節受傷。', '沿著拇指側那根長骨，從手腕慢慢往下看。', '拍長骨時，通常要把上下兩端的關節一起拍進來。', '手臂怎麼彎彎的|我的腳踏車壞了嗎？|剛剛有聽到喀一聲|可以有人扶著我的手嗎？|開學前會好嗎？|手指還能動，是好事吧？|冷氣好強|我真的不想再摔車了'],
+  [18, 'forearm_glass', '美玲，33 歲', '打破玻璃杯割傷前臂，擔心有碎片留在傷口裡。', 33, 'lady', '傷口裡有玻璃碎片', '很多人以為玻璃拍不出來，其實多數玻璃在 X 光片上看得到，只是沒有金屬那麼亮。', '在骨頭以外的軟組織裡，找一塊有稜有角的小亮點。', '多數玻璃碎片在 X 光片上看得到，和含不含鉛無關。', '傷口還有點滲血|玻璃也照得到嗎？|地板還沒掃乾淨|貓會不會踩到？|紗布要拿掉嗎？|手臂不要壓到傷口喔|貓自己在家耶|傷口開始抽痛了'],
+  /* X 光：足部 */
+  [19, 'foot_toe', '阿豪，22 歲', '半夜小趾踢到桌腳，痛到跳起來。', 37, 'boy', '小趾趾骨骨折', '小趾的骨頭很細，踢到硬物就可能骨折。這裡可以看到一條斜斜的裂縫。', '從大拇趾看到小趾，最外側那一根有沒有裂縫？', '每隻腳有 26 塊骨頭，很多都又細又小。', '桌腳真的很硬|小趾腫成一顆了|我以後要開燈走路|襪子脫掉有味道，抱歉|還能穿球鞋嗎？|腳趾要張開嗎？|小趾已經紫了|怎麼那麼痛啊'],
+  [20, 'foot_meta5', '怡君，25 歲', '下樓梯腳踝往內扭，腳的外側中間很痛。', 37, 'girl', '第五蹠骨基部骨折', '腳踝內翻時，肌腱和韌帶會拉扯腳外側的骨頭。所以扭傷時，腳的外側也要檢查。', '看腳外側那根長骨，靠近腳跟那一端。', '腳踝扭傷時，第五蹠骨也可能跟著骨折。', '只是扭到應該沒事吧？|腳外側不能碰|樓梯剛拖過地|我穿的是高跟鞋|腳要踩平嗎？|等等怎麼走回去？|可以借我拐杖嗎？|腳外側越來越痛了'],
+  [21, 'foot_stress', '阿賢，30 歲', '最近增加跑量準備馬拉松，腳背痛了三週。', 37, 'man', '第二蹠骨疲勞性骨折', '反覆受力會讓骨頭慢慢出現細小裂痕。骨頭周圍變厚變白，是身體正在修補的痕跡。', '比較中間幾根長骨，哪一根的中段特別粗、特別白？', '疲勞性骨折早期，X 光片可能看起來完全正常。', '下個月就要比賽了|是鞋子的問題嗎？|今天本來要跑 20 公里|休息就會好嗎？|腳背按下去會痛|可以改去游泳嗎？|我的訓練計畫啊|真的不能再跑了嗎？'],
+  [22, 'foot_big', '建宏，41 歲', '搬家時衣櫃掉下來，砸到大拇趾。', 37, 'man', '大拇趾趾骨骨折', '重物直接砸到腳趾，骨頭可能裂成好幾塊。搬重物時穿安全鞋，可以減少這種受傷。', '看大拇趾的骨頭，有沒有黑色裂縫？', '大拇趾和拇指一樣，都只有兩節骨頭。', '衣櫃居然沒壞|大拇趾沒辦法彎|搬家公司還在樓下|應該穿安全鞋的|趾甲好像裂了|我老婆會念我|這個姿勢好難維持|搬家車在計時收費了'],
+  /* X 光：成人胸部 */
+  [23, 'chest_pneumonia', '家豪，38 歲', '發燒、咳嗽五天，痰變得很濃。', 68, 'man', '肺炎', '肺泡原本充滿空氣，所以是黑的。發炎時裡面積了液體，就變成一片邊界模糊的白影。', '比較左右肺的下半部，哪一邊有模糊的白影？', '肺裡的空氣被發炎的液體取代，影像就會變白。', '咳、咳，不好意思|口罩要戴著嗎？|我已經燒五天了|吸氣就想咳|背後有點冷|退燒藥效快過了|忍住不咳好難|我想回去躺著'],
+  [24, 'chest_ptx', '子軒，19 歲', '又高又瘦，突然胸口刺痛、喘不過氣。', 68, 'boy', '氣胸', '空氣跑到肺的外面，把肺往內壓。外側變得一片全黑，看不到血管紋路，還能看到肺的邊緣線。', '找肺外側完全沒有血管紋路的黑色區域，旁邊有一條細線。', '自發性氣胸較常發生在高瘦的年輕男性，抽菸會增加風險。', '胸口像被刺到|我只能小口呼吸|剛剛只是坐著而已|吸飽會痛耶|我是不是太瘦了？|左右兩邊感覺不一樣|能不能坐著拍？|拍完就知道原因了嗎？'],
+  [25, 'chest_rib', '志明，50 歲', '從梯子上跌下來，撞到側胸，呼吸時會痛。', 68, 'man', '肋骨骨折', '肋骨是一條條平滑的弧線，這裡卻斷開錯位。拍胸部 X 光，也能順便檢查有沒有氣胸。', '沿著每根肋骨的弧線走，哪一條突然斷開？', '不明顯的肋骨骨折，一般 X 光片可能會看不到。', '笑的時候也會痛|梯子才兩階而已|不要逗我笑喔|打噴嚏最可怕|側邊不能碰到板子|燈泡還沒換好|深呼吸真的很難|下次請人來換燈泡好了'],
+  [26, 'chest_effusion', '林奶奶，72 歲', '最近走幾步就喘，晚上要墊高枕頭才睡得著。', 68, 'grandma', '肋膜積液', '肋骨和橫膈交界的角落本來是尖尖的黑色。液體積在肺外面，角落就變白、變平。', '看左右肺最下方外側的尖角，哪一邊不見了？', '站著拍胸部 X 光，液體會往下沉，比較容易看到。', '您好，我走過來有點喘|可以扶一下把手嗎？|昨晚又沒睡好|我女兒在外面等|慢慢吸氣可以嗎？|膝蓋也不太好|這件衣服要反穿嗎？|讓奶奶坐一下好不好'],
+  [27, 'chest_clavicle', '小安，21 歲', '騎機車摔倒，肩膀先著地，鎖骨凸了一塊。', 68, 'girl', '鎖骨骨折', '鎖骨在胸部上方左右各一根。肩膀著地時，力量傳到鎖骨，中段最容易斷。', '比較左右兩根鎖骨，哪一根的中段斷開了？', '鎖骨骨折常發生在中段，因為那裡最細。', '肩膀抬不起來|這裡凸凸的正常嗎？|機車還躺在路邊|背包帶壓到好痛|頭髮要綁起來嗎？|衣服要怎麼脫啊？|手可以扶著肩膀嗎？|肩膀一直往下掉的感覺'],
+  /* X 光：兒童胸部 */
+  [28, 'kid_battery', '樂樂，2 歲', '遙控器的鈕扣電池不見了，樂樂一直不肯吃東西。', 43, 'kid', '鈕扣電池卡在食道', '仔細看邊緣有兩圈，這是鈕扣電池的特徵。它會在短時間內灼傷食道，必須立刻處理。', '找亮亮的圓形，再看看邊緣是不是有兩圈。', '電池的邊緣像有兩圈，硬幣通常只有一圈。', '不要不要|抱抱|我要爸爸|燈燈亮亮|這個是什麼？|我要喝奶奶|痛痛|哇——我要出去'],
+  [29, 'kid_screw', '安安，4 歲', '玩玩具車時，把一顆螺絲吞下去了。', 43, 'kid', '螺絲在胃裡', '螺絲已經通過食道，到了胃的位置。醫師會看它的大小、形狀和位置，決定要觀察還是取出。', '這次別只看胸口，往下看影像右側的上腹部，那是病人的左邊。', '吞下異物都要就醫；尖銳物、磁鐵和電池，就算到了胃裡也可能很危險。', '我的車車壞掉了|我吃到車車的糖果|肚子裡會有車嗎？|我可以看照片嗎？|我想尿尿|我數到十就好了喔|一、二、三……好了嗎？|我要下來玩'],
+  /* X 光：膝部 */
+  [30, 'knee', '玉珍，58 歲', '過馬路被機車撞到膝蓋，膝蓋腫得很大，不能踩地。', 45, 'lady', '脛骨平台骨折', '膝蓋下方的骨頭像一個平台，承受全身重量。這裡的表面裂開下陷，常需要再做 CT 看清楚。', '看膝關節下面那塊骨頭的平台，哪一側裂開了？', '骨折影響到關節面時，常會再做 CT 了解細節。', '膝蓋腫得像饅頭|腳完全不敢踩|那台機車騎好快|褲管要剪開嗎？|菜都掉在路上了|膝蓋下面可以墊東西嗎？|腿放直好吃力|我這樣還能爬山嗎？'],
+  /* CT：腦部 */
+  [31, 'brain_ich', '國華，63 歲', '有高血壓，突然右手右腳沒力、講話不清楚。', 'brain', 'grandpa', '腦內出血', '高血壓可能讓腦部深處的小血管破裂。中風分成出血和阻塞兩種，治療完全不同，所以要先做 CT。', '在腦的深處，找一團只有單側才有的亮白色。', '突然臉歪、手沒力、講話不清，馬上打 119，並記下發作時間。', '右手……抬不起來|我太太在外面嗎？|剛剛還好好的|這是什麼檢查？|右腳使不上力|血壓藥今天忘了吃|請幫幫我|還要多久才好？'],
+  [32, 'brain_infarct', '月娥，70 歲', '兩天前開始左手沒力，家人今天才發現不對勁。', 'brain', 'grandma', '缺血性腦中風', '血管塞住後，缺血的腦組織會慢慢水腫，在 CT 上變成一片較暗的區域。剛發生的前幾小時可能還看不出來。', '這次找的是比較暗的區域，比較左右兩邊的腦。', '中風後越早治療，越有機會減少後遺症。', '左手拿不住筷子|我以為睡一覺就好|兒子說我嘴巴歪歪的|枕頭可以調一下嗎？|我聽得到你說話|左邊的手麻麻的|早點來就好了|我兒子還在外面嗎？'],
+  [33, 'brain_sdh', '文雄，78 歲', '一小時前在浴室滑倒撞到頭，正在吃抗凝血藥。', 'brain', 'grandpa', '硬腦膜下出血', '血積在腦的表面，順著頭骨內側形成新月形的白影。長輩和服用抗凝血藥的人要特別小心。', '沿著頭骨內側看，有沒有一條彎彎的白色月牙？', '正在吃抗凝血藥的人撞到頭，要儘快就醫檢查。', '浴室地板太滑了|我記得我撞到這邊|藥袋在我口袋裡|這台機器好大|假牙拿下來了喔|我孫女陪我來的|拖鞋不知道掉哪了|後腦勺腫了一包'],
+  [34, 'hand_scaphoid', '小霖，19 歲', '打球跌倒用手掌撐地，拇指側的手腕一直痛。', 25, 'boy', '舟狀骨骨折', '舟狀骨是手腕裡的小骨頭，在拇指那一側。它的血液供應較差，沒有及早治療，可能很難癒合。', '看手腕拇指側的小骨頭，中間有沒有一條黑線？', '舟狀骨骨折剛開始可能拍不出來，常需要再追蹤。', '手腕轉一下就痛|我以為只是扭到|拇指這邊按下去好痛|手掌要貼平嗎？|我慣用手耶，怎麼辦|貼布貼三天了沒有用|球隊下週要集訓|手腕快僵掉了'],
+  [35, 'brain_skullfx', '承恩，23 歲', '滑雪時撞到頭，頭皮腫了一大包，要看頭骨有沒有裂。', 'bone', 'boy', '顱骨骨折', '頭骨上出現一條黑色裂縫。要看骨頭就選骨窗，但腦部有沒有出血，還是要另外用腦窗檢查。', '沿著白色的頭骨走一圈，找一個斷開的缺口。', '同一次腦部 CT，會用腦窗和骨窗各看一遍。', '雪好像還在衣服裡|我有戴帽子但不是安全帽|頭皮腫好大一包|滑雪板還在山上|朋友還在山上|脖子要固定嗎？|頭皮一碰就痛|下次一定戴安全帽'],
+  /* CT：胸部 */
+  [36, 'lung_ptx', '柏翰，20 歲', '打球後突然胸痛，X 光懷疑有少量氣胸但看不清楚。目前狀況穩定，做 CT 確認。', 'lung', 'boy', '氣胸', '肺和胸壁之間多了一圈純黑的空氣，裡面沒有任何血管。CT 連很少量的氣胸都看得到。', '找肺外面、貼著胸壁，完全沒有血管的黑色空間。', '氣胸嚴重到壓迫心臟時，醫師會立刻急救，不會等影像。', '球鞋可以穿著嗎？|球賽打到一半耶|手要舉到頭上喔？|隊友都嚇到了|我平常很健康的|胸口怪怪的|會需要插管子嗎？|我不敢大口呼吸'],
+  [37, 'lung_pneumonia', '淑惠，66 歲', '發燒、呼吸急促，胸部 X 光有白影但看不清楚。', 'lung', 'grandma', '肺炎', '發炎的肺變成一片白，裡面還能看到黑色的支氣管，像樹枝穿過雲霧。', '找一大片不是血管的白色區域。', '白影中看得到黑色支氣管，常見於肺炎，但其他疾病也可能出現。', '喉嚨都是痰|被子可以蓋著嗎？|我孫子也感冒了|躺平會一直想咳|氧氣管不要扯到喔|燒到全身痠痛|咳得肚子都痛了|好想喝杯溫開水'],
+  [38, 'lung_cavity', '金山，60 歲', '咳嗽超過一個月、體重變輕，痰裡有血絲。', 'lung', 'grandpa', '肺部空洞', '白色的環中間是黑的，表示裡面有空氣。肺結核、膿瘍或腫瘤都可能造成，需要再做檢查才知道原因。', '找一個像甜甜圈的白色圓環。', '咳嗽超過兩週就該就醫，並檢查有沒有肺結核。', '這一個月瘦了五公斤|痰裡面有血絲|晚上睡覺會流汗|菸我已經戒了|口罩我有戴好|是要抽痰檢查嗎？|咳到肋骨都痛|結果什麼時候知道？'],
+  [39, 'chest_cardio', '春嬌，67 歲', '有高血壓多年，最近爬樓梯容易喘。', 68, 'grandma', '心臟影像變大', '站著從背後照的胸部 X 光，成人心臟的寬度通常不超過胸廓的一半。超過時，醫師可能會再安排心臟超音波。', '比一比，心臟的寬度有沒有超過胸廓的一半？', '心臟寬度和胸廓寬度的比例，稱為心胸比。', '爬到二樓就要休息|血壓藥我都有吃喔|項鍊拿下來了|下巴要靠在這裡嗎？|孫子說我走路變慢了|吸氣要吸多大口？|手插腰這樣對嗎？|拍完我想休息一下'],
+  [40, 'kid_magnet', '小虎，3 歲', '吞下好幾顆磁力珠玩具，現在肚子痛。', 43, 'kid', '肚子裡有好幾顆磁鐵', '好幾顆磁鐵會隔著腸子互相吸住，把腸壁夾傷甚至穿孔。就算孩子看起來沒事，也要立刻送急診。', '往下看肚子的位置，有沒有一串亮亮的小圓珠？', '磁力珠不是幼兒玩具，家裡有小小孩時，要收好或不要買。', '珠珠會黏在一起喔|肚肚痛|我不要一個人在這裡|我要牽手|珠珠是糖果的顏色|可以貼貼紙嗎？|這件衣服好大|爸爸抱我下來'],
+  [41, 'lung_effusion', '清水伯，75 歲', '有心臟病，腳水腫又會喘。X 光看到胸部積水，用藥後能平躺了，做 CT 查原因。', 'abd', 'grandpa', '肋膜積液', '躺著時，液體會流到背側，形成一片灰色的弧形。腹部窗能分辨液體、肌肉和器官。', '病人是躺著的，水會往下流，看影像下方的位置。', '病人躺著做 CT，所以液體會積在背側。', '昨天比今天還喘|腳腫到鞋子穿不下|枕頭能不能墊高？|心臟的藥有吃了|老伴在外面等我|少年人，手腳快喔|躺著看天花板好無聊|好了再扶我起來喔'],
+  /* CT：腎臟與腰椎 */
+  [42, 'knee_oa', '阿水伯，73 歲', '膝蓋痛了好幾年，走路時會卡卡的。', 45, 'grandpa', '退化性膝關節炎', '軟骨在 X 光片上看不到，但軟骨磨損後，骨頭之間的縫隙會變窄。這裡內側的縫隙幾乎不見了。', '比較膝關節左右兩邊的縫隙，哪一邊變窄了？', '站著拍膝蓋，更能看出軟骨磨損後的縫隙。', '膝蓋走路會喀喀叫|下雨前最準，一定痛|我以前種田的啦|褲管捲這樣可以嗎？|扶手在哪裡啊？|蹲下去就站不起來|老骨頭了，請多包涵|拍完我要去坐一下'],
+  [43, 'kidney_ureter', '冠廷，34 歲', '左側腰痛一路痛到鼠蹊部，痛到在地上打滾。', 'abd', 'man', '輸尿管結石', '結石從腎臟掉進細細的輸尿管，卡住了就會劇痛。較小的結石，有機會自己排出來。', '不在腎臟裡。從腎臟往下滑，在脊椎旁邊找小亮點。', '平常多喝水有助於預防結石；劇烈腰痛時，要先就醫檢查。', '痛到想在地上滾|從腰痛到下面|這比牙痛還痛|止痛針還沒生效|我沒辦法躺平不動|剛剛還吐了|石頭會自己掉出來嗎？|救命啊，又來了'],
+  [44, 'foot_disloc', '欣怡，28 歲', '赤腳踢到門檻，第二趾往上翹，沒辦法踩平。', 37, 'girl', '第二趾關節脫位', '第二趾的骨頭沒有和蹠骨對齊，關節錯開重疊了。復位後，通常會再拍一張確認位置。', '從大拇趾數過來第二根，根部的關節有沒有對齊？', '關節復位前後都拍片，有助於確認位置和有沒有骨折。', '第二趾自己翹起來了|門檻為什麼要那麼高|我不敢看我的腳|襪子穿不進去|腳背也開始腫了|可以打麻醉嗎？|會不會影響走路？|腳趾繃得好緊'],
+  [45, 'kidney_vertfx', '阿滿姨，74 歲', '跌坐在地上後，腰痛到站不直，有骨質疏鬆。', 'bone', 'grandma', '腰椎骨折', '脊椎骨前方的椎體出現裂縫和碎片。骨質疏鬆的人，輕輕跌一跤就可能骨折。', '看正中間那塊脊椎骨，邊緣有沒有裂開？', '骨質疏鬆平常沒有感覺，常在骨折後才發現。', '我只是坐空了|腰打不直啊|牛奶我都有喝耶|搬我的時候輕一點|床好硬，腰受不了|年輕時我很會跑喔|能不能給我靠一下？|腰像要斷掉了'],
+  /* CT：上腹部 */
+  [46, 'liver_gallstone', '麗華，45 歲', '吃完大餐後右上腹痛，痛到右肩膀。超音波看不清楚，醫師再安排 CT。', 'abd', 'lady', '膽結石', '膽囊裡的亮點就是含鈣的結石。有些結石不含鈣，CT 可能看不到，所以膽結石通常先用超音波檢查。', '肝臟下方有個暗色的小袋子，看裡面有沒有亮點。', '膽囊在右上腹、肝臟下方，負責儲存膽汁。', '昨天吃了麻辣鍋|右肩膀也在痛|炸雞是不是不能吃了？|聞到油味就想吐|我可以喝水嗎？|吃飽就痛，好委屈|今天又沒吃早餐|肚子又開始脹了'],
+  [47, 'liver_spleen', '宗翰，28 歲', '騎車摔倒撞到左側腹部，急診處理後血壓已穩定，要確認內臟有沒有受傷。', 'abd', 'boy', '脾臟血腫', '脾臟在左上腹，血液很多，撞擊後容易受傷。外圍這圈是積血，醫師會密切觀察或立刻處理。', '影像右側是病人的左側，看脾臟外圍有沒有一圈不一樣的灰色。', '腹部受傷又血壓不穩的病人，要先急救，不能急著做 CT。', '左邊肚子好硬|褲子膝蓋都磨破了|左肩膀也怪怪的|安全帽有戴好|等一下會打顯影劑嗎？|家人聯絡上了嗎？|左邊躺著會壓到痛處|我的車還能騎嗎？'],
+  [48, 'liver_aaa', '榮輝，71 歲', '抽菸四十年，肚子摸得到跳動的腫塊。超音波發現主動脈變粗，再做 CT 評估。', 'abd', 'grandpa', '腹主動脈瘤', '主動脈就在脊椎前方，正常大約 2 公分寬，這裡卻鼓成一大顆。太大可能破裂，需要追蹤或手術。', '脊椎正前方那條圓圓的大血管，是不是太大了？', '長期抽菸，是腹主動脈瘤的重要危險因子。', '肚子裡有東西在跳|菸抽了四十年囉|醫生叫我不要用力|我可以咳嗽嗎？|要開刀嗎？|我太太比我還緊張|這次我真的會戒菸|手放哪裡才對？'],
+  /* CT：臉部 */
+  [49, 'face_sinus', '思妤，32 歲', '鼻竇炎一再發作，吃藥效果不好，右臉頰脹痛。醫師安排 CT 評估。', 'bone', 'girl', '上頜竇積液', '鼻竇裡原本充滿空氣，是黑色的。發炎時裡面積了液體，因為病人躺著，液體流到後方，形成一條水平線。', '鼻子兩旁有兩個黑色空腔，哪一個沒有那麼黑？', '一般感冒引起的鼻竇炎，通常不需要做 CT。', '鼻子完全不通|低頭臉就好脹|衛生紙用完了|哈……哈啾！|用嘴巴呼吸可以嗎？|我聞不到味道|鼻涕快流下來了|借我一張衛生紙'],
+  [50, 'face_nose', '振宇，25 歲', '打籃球被手肘撞到鼻子，鼻梁歪了，眼睛下方也腫，要確認臉骨有沒有受傷。', 'bone', 'boy', '鼻骨骨折', '鼻骨又薄又突出，是臉上最容易骨折的骨頭。醫師會先看外觀，有需要才做影像檢查。', '看影像最上方、鼻子尖尖的地方，骨頭有沒有歪掉？', '單純的鼻骨骨折，醫師通常靠外觀和觸摸就能判斷。', '鼻血好像停了|鼻梁是不是歪了？|他手肘真的很硬|棉花塞著好難受|講話有鼻音，抱歉|會影響帥度嗎？|眼睛下面也腫了|我可以擤鼻涕嗎？']
+];
+CASES.push(...MORE.map(([id, part, name, why, need, look, find, text, hint, fact, talk]) => ({
+  id, part, name, why, find, text, hint, fact, look: LOOKS[look], talk: talk.split('|'),
+  ...(typeof need === 'number' ? { type: 'xray', target: need, breath: /^(chest|kid)/.test(part) && part !== 'kid_magnet' ? 1 : 0 } : { type: 'ct', win: need })
+})));
+
+</script>
+<script>
+/* 遊戲流程、扣分、病人對話。影像由 body.js 提供，文字由 cases.js 提供。 */
+{
+const $ = i => document.getElementById(i);
+const cv = $('c'), g = cv.getContext('2d');
+const film = document.createElement('canvas'), fg = film.getContext('2d');
+
+const avatar = c => { const p = c.look; return `<svg viewBox="0 0 100 100" aria-hidden="true">${p.long ? `<path d="M24 44C18 6 82 6 76 44l4 34H20z" fill="${p.hair}"/>` : ''}<path d="M12 100C12 76 30 70 50 70s38 6 38 30z" fill="${p.top}"/><path d="M50 70c20 0 38 6 38 30H62c2-14-2-24-12-30z" fill="#0002"/><path d="M41 58h18v15q-9 8-18 0z" fill="${p.skin}"/><path d="M41 63q9 8 18 0v5q-9 6-18 0z" fill="#0002"/><ellipse cx="50" cy="42" rx="${p.kid ? 25 : 22}" ry="${p.kid ? 23 : 25}" fill="${p.skin}"/><path d="${p.kid ? 'M24 42C20 10 80 10 76 42 70 28 62 30 50 28 38 30 30 28 24 42zM22 24a8 8 0 1 1 8-9zM78 24a8 8 0 1 0-8-9z' : 'M27 40C22 8 78 8 73 40 70 30 66 26 54 27 42 28 32 28 27 40z'}" fill="${p.hair}"/><circle cx="41" cy="45" r="3" fill="#17130a"/><circle cx="59" cy="45" r="3" fill="#17130a"/><path d="M43 57q7 ${[3, 7, 10].includes(c.id) ? 5 : -5} 14 0" fill="none" stroke="#17130a" stroke-width="2.5" stroke-linecap="round"/></svg>`; };
+
+/* ---------- 狀態 ---------- */
+let st = { list: [], i: 0, log: [] };  // 整場
+let s;                                  // 目前病人的扣分
+let mode = '', dose = 50, slice = 12, vol = null, win = null, miss = [], found = 0, cur = null, inv = 0;
+const seen = {};                        // 已看過的操作教學
+const P = () => CASES[st.list[st.i] - 1];
+const score = () => Math.max(0, 100 - s.exp - s.blur - s.retake * 15 - s.win * 10 - s.miss * 10 - s.hint * 10 - s.fail * 20 - s.wait);
+const refresh = () => $('pts').textContent = `本位 ${score()} 分`;
+let changed = 0;                        // 畫面剛換過的時間，用來擋掉連點
+const show = id => { changed = performance.now(); for (const n of ['intro', 'play', 'end']) $(n).hidden = n !== id; scrollTo(0, 0); };
+const shuffle = a => { a = [...a]; for (let i = a.length; i-- > 1;) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- 音效 ---------- */
+let sound = 1, ac;
+const beep = (f, t = .12, w = 'sine') => { if (!sound) return; try { ac = ac || new (window.AudioContext || webkitAudioContext)(); ac.resume(); const o = ac.createOscillator(), v = ac.createGain(); o.type = w; o.frequency.value = f; v.gain.setValueAtTime(.12, ac.currentTime); v.gain.exponentialRampToValueAtTime(.001, ac.currentTime + t); o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime + t); } catch { } };
+
+/* ---------- 病人等待對話：操作中每隔 8~15 秒（隨機）一句，第 2 句起每句扣 2 分，上限 20 ---------- */
+const gapTime = () => 8000 + Math.random() * 7000, STAY = 2600;
+let last = performance.now(), lines = [];
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(1000, now - last); last = now;
+  if (document.hidden || !s || !['set', 'win', 'read', 'move'].includes(mode)) return;
+  s.clock += dt;
+  if (!$('talk').hidden && s.clock - s.saidAt > STAY) $('talk').hidden = true;
+  if (s.clock >= s.nextAt) {
+    s.said++; s.saidAt = s.clock; s.nextAt = s.clock + gapTime();
+    const cost = s.said > 1 && s.wait < 20 ? 2 : 0; s.wait += cost;
+    $('line').textContent = lines[(s.said - 1) % lines.length];
+    $('cost').textContent = cost ? `−${cost}` : ''; $('talk').hidden = false; refresh(); beep(cost ? 300 : 440, .08);
+  }
+}, 200);
+/* 語氣由客氣到著急：每 4 句一段，段內打散 */
+const order = t => { const o = []; for (let k = 0; k < t.length; k += 4) o.push(...shuffle(t.slice(k, k + 4))); return o; };
+
+/* ---------- 畫面 ---------- */
+const unit = () => P().type === 'xray' ? Body.S : cv.width / vol.size;
+const target = () => P().type === 'xray' ? Body.hits[P().part] : (h => [h.x, h.y, h.r])(vol.hit);
+const size = h => { for (const c of [cv, film]) { c.width = 480; c.height = h; } };
+/* 有些病灶範圍大，可有第二個以上的判定圈 */
+const circles = () => P().type === 'xray' ? [target(), ...(Body.hitsMore?.[P().part] || [])] : [target(), ...(vol.hit.more || []).map(h => [h.x, h.y, h.r])];
+function draw() {
+  const W = cv.width, H = cv.height;
+  g.globalCompositeOperation = 'source-over'; g.drawImage(film, 0, 0);
+  if (inv) { g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
+  g.lineWidth = 5; g.lineCap = 'round';
+  for (const [x, y, z] of miss) if (z === undefined || z === slice) { g.strokeStyle = '#ffe100'; g.beginPath(); g.moveTo(x - 10, y - 10); g.lineTo(x + 10, y + 10); g.moveTo(x + 10, y - 10); g.lineTo(x - 10, y + 10); g.stroke(); }
+  if (found) { const k = unit(); for (const [x, y, r] of circles()) for (const [w, c] of [[11, '#0b0b0b'], [5, '#ffe100']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(x * k, y * k, r * k, 0, 7); g.stroke(); } }
+  if (cur && mode === 'read') {
+    const [x, y] = cur, r = 80, cx = Math.min(W - r - 4, Math.max(r + 4, x)), cy = y > 2 * r + 50 ? y - r - 46 : y + r + 46;
+    const n = document.createElement('canvas'); n.width = n.height = 80; n.getContext('2d').drawImage(cv, x - 40, y - 40, 80, 80, 0, 0, 80, 80);
+    g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip(); g.fillStyle = '#000'; g.fillRect(cx - r, cy - r, 2 * r, 2 * r); g.drawImage(n, cx - r, cy - r, 2 * r, 2 * r); g.restore();
+    g.strokeStyle = '#ffe100'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); g.lineWidth = 2;
+    for (const [a, b] of [[cx, cy], [x, y]]) { g.beginPath(); g.moveTo(a - 9, b); g.lineTo(a + 9, b); g.moveTo(a, b - 9); g.lineTo(a, b + 9); g.stroke(); }
+  }
+}
+/* 大字喊話與換病人轉場 */
+const shout = t => { $('shout')?.remove(); const d = document.createElement('div'); d.id = 'shout'; d.setAttribute('aria-hidden', 'true'); d.textContent = t; $('film').append(d); setTimeout(() => d.remove(), 950); };
+const wipe = () => { const w = $('wipe'); w.className = ''; void w.offsetWidth; w.className = 'on'; };
+const flash = () => { cv.className = ''; void cv.offsetWidth; cv.className = 'on'; };
+function paintSlice() {
+  const n = vol.size, w = win || { w: 4000, l: 400 }, lo = w.l - w.w / 2, im = new ImageData(n, n), d = im.data, o = slice * n * n;
+  for (let i = 0; i < n * n; i++) { const v = (vol.hu[o + i] - lo) / w.w * 255; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+  const t = document.createElement('canvas'); t.width = t.height = n; t.getContext('2d').putImageData(im, 0, 0);
+  fg.imageSmoothingQuality = 'high'; fg.drawImage(t, 0, 0, film.width, film.height); draw();
+}
+
+/* ---------- 流程 ---------- */
+const panel = h => { changed = performance.now(); $('panel').innerHTML = h; };
+/* 換畫面後 400 毫秒內的點按不算，避免連點誤觸下一個按鈕 */
+$('app').addEventListener('click', e => { if (e.isTrusted && performance.now() - changed < 400 && e.target.id !== 'mute') { e.preventDefault(); e.stopPropagation(); } }, true);
+/* 第一次遇到的操作先說明；說明時不計等待時間 */
+function teach(key, title, text, next) {
+  if (seen[key]) return next(); seen[key] = 1; mode = 'teach'; $('talk').hidden = true;
+  panel(`<div class="note"><h2>${title}</h2><p>${text}</p></div><button class="go" id="ok">知道了</button>`); $('ok').onclick = next;
+}
+function begin() {
+  const c = P(); s = { exp: 0, blur: 0, retake: 0, win: 0, miss: 0, hint: 0, fail: 0, wait: 0, clock: 0, said: 0, saidAt: 0, nextAt: gapTime() };
+  lines = order(c.talk); dose = 50; miss = []; found = 0; cur = null; inv = 0; win = null; vol = null;
+  calm(); wipe(); $('shout')?.remove(); show('play'); $('talk').hidden = true; $('count').textContent = `病人 ${st.i + 1} / ${st.list.length}`;
+  $('face').innerHTML = avatar(c); $('who').textContent = c.name; $('why').textContent = c.why; refresh();
+  if (c.type === 'xray') {
+    aim(); teach('xray', '拍 X 光', '依部位調整曝光量，手腳用得少，成人胸部用得多。太少有雜訊，太多會多受輻射。病人開口催第二次起會扣分。</p><p class="small">曝光量是遊戲刻度，不是實際劑量。病人的身分、懷孕可能與金屬物品都已先確認。', setup);
+  } else scan();
+}
+
+/* ---------- 病人隨機亂動：要按「請不要動」才會穩住 ---------- */
+let moving = 0, moveTimer = 0;
+/* 小朋友比較容易動 */
+const willMove = () => Math.random() < (P().look.kid ? .42 : .22);
+function wiggle(then) {
+  moving = 1; cv.className = 'wig'; $('panel').inert = true; beep(240, .3, 'triangle');
+  $('stillt').textContent = P().name.split('，')[0] + '亂動了！'; $('still').hidden = false; $('stay').focus({ preventScroll: true });
+  $('stay').onclick = () => { calm(); beep(620, .12); then?.(); };
+}
+function calm() { clearTimeout(moveTimer); moving = 0; cv.className = ''; $('panel').inert = false; $('still').hidden = true; }
+
+/* X 光 */
+const lung = () => Math.min(1, 1.15 * (.5 - .5 * Math.cos(performance.now() / 3600 * 2 * Math.PI)));
+const aim = () => { size(600); fg.drawImage(Body.outside(P().part, P().look), 0, 0); draw(); };
+let raf = 0;
+function setup() {
+  const c = P(); if (c.breath && !seen.breath) return teach('breath', '抓準吸氣', '胸部 X 光要在吸飽氣時拍。看準呼吸條，進入右側斜線區就按拍攝。', setup);
+  mode = 'set'; aim(); calm();
+  if (willMove()) moveTimer = setTimeout(() => mode === 'set' && wiggle(), 1200 + Math.random() * 2800);
+  panel(`<div><label for="dose"><span>曝光量</span><span id="dv"></span></label><input id="dose" type="range" min="0" max="100" value="${dose}"><div class="ends small"><span>少</span><span>多</span></div></div>
+  ${c.breath ? '<div><p class="small"><b>吸飽氣（斜線區）再拍</b></p><div class="breath"><i id="lung"></i><b></b></div></div>' : ''}<button class="go" id="shoot">拍攝</button>`);
+  const r = $('dose'), f = () => $('dv').textContent = dose = +r.value; r.oninput = f; f(); $('shoot').onclick = shoot;
+  cancelAnimationFrame(raf); if (c.breath) (function tick() { const l = $('lung'); if (!l) return; l.style.transform = `scaleX(${lung()})`; raf = requestAnimationFrame(tick); })();
+}
+function shoot() {
+  if (mode !== 'set' || moving) return; mode = 'shot'; calm(); $('talk').hidden = true;
+  const c = P(), shake = c.breath ? Math.max(0, .85 - lung()) : 0, off = dose - c.target, a = Math.abs(off);
+  s.exp = a <= 7 ? 0 : Math.min(30, 5 * Math.ceil((a - 7) / 5)); s.blur = shake ? 15 : 0;
+  beep(980, .35, 'square'); fg.putImageData(Body.expose(c.part, off, shake), 0, 0); draw(); flash(); refresh(); shout(s.exp || s.blur ? `−${s.exp + s.blur}` : '完美！');
+  const msg = []; if (s.exp) msg.push(`${off < 0 ? '曝光太少，畫面布滿雜訊' : '曝光太多，病人多受了輻射'} <span class="cut">−${s.exp}</span>`);
+  if (shake) msg.push(`沒吸飽氣，影像糊了 <span class="cut">−15</span>`);
+  const bad = msg.length;
+  panel(`<div class="note"><h2>${bad ? '這張不太理想' : '漂亮，曝光剛剛好'}</h2>${msg.map(m => `<p>${m}</p>`).join('')}${bad ? '<p class="small">重拍會改用新片計分，但病人多照一次，要扣 15 分。</p>' : ''}</div><div class="row">${bad ? '<button id="re">重拍 −15</button>' : ''}<button class="go" id="go">開始找異常</button></div>`);
+  if (bad) $('re').onclick = () => { s.retake++; s.exp = s.blur = 0; refresh(); setup(); };
+  $('go').onclick = () => teach('read', '找出異常', '按住影像可以放大，放開就標記。你有 3 次機會，點錯一次扣 10 分。', read);
+}
+
+/* CT */
+const grey = t => t.replace(/#([0-9a-f]{6})\b/g, (m, h) => { const n = parseInt(h, 16), v = Math.max(0, Math.min(255, Math.round(((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 - 128) * 1.35 + 128))).toString(16).padStart(2, '0'); return '#' + v + v + v; });
+function gantry() {
+  size(480); const c = fg; c.fillStyle = '#0b0b0b'; c.fillRect(0, 0, 480, 480);
+  c.fillStyle = '#fffdf4'; c.beginPath(); c.roundRect(50, 22, 380, 400, 40); c.fill();
+  c.fillStyle = '#17130a'; c.beginPath(); c.arc(240, 240, 135, 0, 7); c.fill();
+  c.strokeStyle = '#ffe100'; c.lineWidth = 6; c.beginPath(); c.arc(240, 240, 146, 0, 7); c.stroke();
+  c.fillStyle = '#ffe100'; c.beginPath(); c.roundRect(120, 325, 240, 26, 12); c.fill(); c.fillRect(205, 351, 70, 129);
+  c.fillStyle = '#17130a'; c.font = '900 26px "Noto Sans TC","Microsoft JhengHei",sans-serif'; c.textAlign = 'center'; c.fillText('CT 掃描中', 240, 66); draw();
+  const im = new Image(), who = st.i; im.onload = () => { if (['scan', 'move'].includes(mode) && who === st.i) { c.drawImage(im, 150, 147, 180, 180); draw(); } };
+  im.src = 'data:image/svg+xml,' + encodeURIComponent(grey(avatar(P())).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" '));
+}
+function scan() {
+  mode = 'scan'; gantry(); panel('<p><b>掃描中，請病人保持不動</b></p>');
+  const go = () => { mode = 'scan'; moveTimer = setTimeout(develop, 700); };
+  moveTimer = setTimeout(() => { if (willMove()) { mode = 'move'; wiggle(go); } else go(); }, 900);
+}
+function develop() {
+  vol = Body.ct(P().part); slice = vol.n >> 1; paintSlice(); flash(); beep(700, .3);
+  teach('ct', '選擇窗位', 'CT 把身體切成一片片。先選對「窗位」，想看的組織才會有清楚的黑白對比。選錯一次扣 10 分。', choose);
+}
+function choose() {
+  mode = 'win';
+  panel(`<p id="tip"><b>這次要看哪一種組織？選一個窗位</b></p><div class="grid">${WINDOWS.map(w => `<button id="w-${w.id}">${w.name}</button>`).join('')}</div>`);
+  for (const w of WINDOWS) $('w-' + w.id).onclick = () => {
+    if (mode !== 'win') return; win = w; paintSlice();
+    if (w.id === P().win) { beep(660, .15); $('talk').hidden = true; return teach('readct', '滑動切面，找出異常', '拖動滑桿看不同切面，病灶只出現在其中幾張。按住影像可放大，放開就標記，點錯一次扣 10 分。', read); }
+    s.win++; refresh(); shout('−10'); beep(180, .25, 'sawtooth'); $('w-' + w.id).disabled = true;
+    $('tip').innerHTML = `<b>${w.name}不是最適合的選擇，換一個 <span class="cut">−10</span></b>`;
+  };
+}
+
+/* 找異常 */
+function read() {
+  mode = 'read'; draw(); const ct = P().type === 'ct';
+  panel(`${ct ? `<div><label for="sl"><span>切面</span><span id="sv"></span></label><input id="sl" type="range" min="0" max="${vol.n - 1}" value="${slice}"></div>` : ''}<p id="tip" role="status"><b>${ct ? `${win.name}：滑動切面，找到後點一下病灶` : '按住放大，放開標記'}</b></p><div class="row"><button id="inv" aria-pressed="false">黑白反轉</button><button id="hint">提示 −10</button></div>`);
+  if (ct) { const r = $('sl'), f = () => { slice = +r.value; $('sv').textContent = `${slice + 1} / ${vol.n}`; paintSlice(); }; r.oninput = f; f(); }
+  $('inv').onclick = () => { inv ^= 1; $('inv').setAttribute('aria-pressed', !!inv); draw(); };
+  $('hint').onclick = () => { s.hint = 1; refresh(); $('tip').textContent = P().hint; $('hint').disabled = true; };
+}
+function mark() {
+  const [x, y] = cur, k = unit(), h = vol && vol.hit; cur = null;
+  const near = circles().some(([hx, hy, r]) => Math.hypot(x / k - hx, y / k - hy) <= r + (h ? 4 : 1.5)),  // 手指點按的容許誤差
+     inZ = !h || (slice >= h.z0 && slice <= h.z1);
+  if (near && inZ) return done(1);
+  s.miss++; miss.push(h ? [x, y, slice] : [x, y]); refresh(); beep(180, .25, 'sawtooth'); draw(); if (s.miss < 3) shout('−10');
+  if (s.miss >= 3) done(0); else $('tip').innerHTML = `<b>這裡看起來正常 <span class="cut">−10</span></b>，還有 ${3 - s.miss} 次機會。${s.hint ? `<br>提示：${P().hint}` : ''}`;
+}
+function done(ok) {
+  const c = P(); mode = 'done'; $('talk').hidden = true; inv = 0; found = 1; if (!ok) s.fail = 1;
+  if (vol) { const h = vol.hit; if (slice < h.z0 || slice > h.z1) slice = (h.z0 + h.z1) >> 1; paintSlice(); } else draw();
+  shout(ok ? '找到了！' : '可惜！'); if (ok) { beep(660, .15); setTimeout(() => beep(990, .3), 130); }
+  st.log[st.i] = score(); refresh();
+  const cuts = [['曝光', s.exp], ['模糊', s.blur], ['重拍', s.retake * 15], ['窗位', s.win * 10], ['點錯', s.miss * 10], ['提示', s.hint * 10], ['沒找到', s.fail * 20], ['久等', s.wait]].filter(a => a[1]);
+  panel(`<div class="note"><h2>${ok ? '找到了：' : '答案在圈起來的地方：'}${c.find}</h2><p>${c.text}</p><p><b>得到 ${score()} 分</b>${cuts.length ? ` <span class="small cut">${cuts.map(a => `${a[0]} −${a[1]}`).join('、')}</span>` : '，完美！'}</p></div><button class="go" id="next">${st.i < st.list.length - 1 ? '下一位病人' : '看值班成績'}</button>`);
+  $('next').onclick = () => { st.i++; st.i < st.list.length ? begin() : finish(); };
+}
+function finish() {
+  s = null; mode = ''; wipe(); show('end'); const t = Math.round(st.log.reduce((a, b) => a + b, 0) / st.log.length);
+  $('total').textContent = t; $('rank').textContent = t >= 85 ? '你是火眼金睛的影像獵人' : t >= 60 ? '你是沉著可靠的放射師' : '你是潛力十足的見習生';
+  $('res').innerHTML = st.list.map((n, i) => `<div>${avatar(CASES[n - 1])}<span>${CASES[n - 1].fact}</span><strong>${st.log[i]}</strong></div>`).join('');
+}
+
+/* ---------- 操作 ---------- */
+const at = e => { const r = cv.getBoundingClientRect(); return [Math.min(cv.width, Math.max(0, (e.clientX - r.left) * cv.width / r.width)), Math.min(cv.height, Math.max(0, (e.clientY - r.top) * cv.height / r.height))]; };
+let down = 0;
+cv.onpointerdown = e => { if (mode !== 'read') return; down = 1; try { cv.setPointerCapture(e.pointerId); } catch { } cur = at(e); draw(); };
+cv.onpointermove = e => { if (down && mode === 'read') { cur = at(e); draw(); } };
+cv.onpointerup = e => { if (!down) return; down = 0; if (mode === 'read') { cur = at(e); mark(); } };
+cv.onpointercancel = () => { down = 0; cur = null; draw(); };
+cv.oncontextmenu = e => e.preventDefault();
+cv.onkeydown = e => {
+  if (mode !== 'read') return; const k = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[e.key];
+  if (k) { e.preventDefault(); cur = cur || [cv.width / 2, cv.height / 2]; cur = [Math.min(cv.width, Math.max(0, cur[0] + k[0])), Math.min(cv.height, Math.max(0, cur[1] + k[1]))]; draw(); } else if (e.key === 'Enter' && cur) mark();
+};
+$('mute').onclick = () => { sound ^= 1; $('mute').textContent = `音效：${sound ? '開' : '關'}`; $('mute').setAttribute('aria-pressed', !sound); };
+
+const start = list => { st = { list, i: 0, log: [] }; begin(); };
+/* 抽題：X 光與 CT 各半。題庫全部抽過一輪之前不重複 */
+const decks = { xray: [], ct: [] };
+function pick(t, n) {
+  const out = [];
+  while (out.length < n) { if (!decks[t].length) decks[t] = shuffle(CASES.filter(c => c.type === t && !out.includes(c))); out.push(decks[t].pop()); }
+  return out;
+}
+const deal = n => start([...pick('xray', n), ...shuffle(pick('ct', n))].map(c => c.id));
+$('quick').onclick = () => deal(2);
+$('full').onclick = () => deal(5);
+$('again').onclick = () => { st = { list: [], i: 0, log: [] }; show('intro'); };
+$('crew').innerHTML = [0, 1, 9].map(i => avatar(CASES[i])).join('');
+$('hero').getContext('2d').putImageData(Body.expose('handOk', 0, 0), 0, 0);
+
+/* 頁面更新後接回目前這位病人（重新開始這一位） */
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ st }));
+const boot = d => { if (d?.st?.list?.length) { st = d.st; st.i < st.list.length ? begin() : finish(); } };
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
+}
+
+</script>
+</body>
+</html>
