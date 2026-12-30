@@ -11,6 +11,7 @@
 :root{--y:#ffe100;--k:#0b0b0b;--w:#fff;--cut:polygon(1.5% 8%,98% 0,100% 90%,3% 100%);--cut2:polygon(0 0,99% 6%,97.5% 100%,2% 93%)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
+#intro,#play{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 /* 底：黃色、網點、黑色斜切 */
 body{margin:0;font-synthesis:none;color:var(--k);color-scheme:light;font:16px/1.5 "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;overflow-x:clip;background:var(--y)}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:
@@ -1575,7 +1576,7 @@ function shoot() {
   const bad = msg.length;
   panel(`<div class="note"><h2>${bad ? '這張不太理想' : '漂亮，曝光剛剛好'}</h2>${msg.map(m => `<p>${m}</p>`).join('')}${bad ? '<p class="small">重拍會改用新片計分，但病人多照一次，要扣 15 分。</p>' : ''}</div><div class="row">${bad ? '<button id="re">重拍 −15</button>' : ''}<button class="go" id="go">開始找異常</button></div>`);
   if (bad) $('re').onclick = () => { s.retake++; s.exp = s.blur = 0; refresh(); setup(); };
-  $('go').onclick = () => teach('read', '找出異常', '按住影像可以放大，放開就標記。你有 3 次機會，點錯一次扣 10 分。', read);
+  $('go').onclick = () => teach('read', '找出異常', '按住影像可以放大看，放開不會扣分。找到異常後，輕點一下圈選。你有 3 次機會，點錯一次扣 10 分。', read);
 }
 
 /* CT */
@@ -1604,7 +1605,7 @@ function choose() {
   panel(`<p id="tip"><b>這次要看哪一種組織？選一個窗位</b></p><div class="grid">${WINDOWS.map(w => `<button id="w-${w.id}">${w.name}</button>`).join('')}</div>`);
   for (const w of WINDOWS) $('w-' + w.id).onclick = () => {
     if (mode !== 'win') return; win = w; paintSlice();
-    if (w.id === P().win) { beep(660, .15); $('talk').hidden = true; return teach('readct', '滑動切面，找出異常', '拖動滑桿看不同切面，病灶只出現在其中幾張。按住影像可放大，放開就標記，點錯一次扣 10 分。', read); }
+    if (w.id === P().win) { beep(660, .15); $('talk').hidden = true; return teach('readct', '滑動切面，找出異常', '拖動滑桿看不同切面，病灶只出現在其中幾張。按住影像可放大看，放開不會扣分。輕點一下才是圈選，點錯一次扣 10 分。', read); }
     s.win++; refresh(); shout('−10'); beep(180, .25, 'sawtooth'); $('w-' + w.id).disabled = true;
     $('tip').innerHTML = `<b>${w.name}不是最適合的選擇，換一個 <span class="cut">−10</span></b>`;
   };
@@ -1613,7 +1614,7 @@ function choose() {
 /* 找異常 */
 function read() {
   mode = 'read'; draw(); const ct = P().type === 'ct';
-  panel(`${ct ? `<div><label for="sl"><span>切面</span><span id="sv"></span></label><input id="sl" type="range" min="0" max="${vol.n - 1}" value="${slice}"></div>` : ''}<p id="tip" role="status"><b>${ct ? `${win.name}：滑動切面，找到後點一下病灶` : '按住放大，放開標記'}</b></p><div class="row"><button id="inv" aria-pressed="false">黑白反轉</button><button id="hint">提示 −10</button></div>`);
+  panel(`${ct ? `<div><label for="sl"><span>切面</span><span id="sv"></span></label><input id="sl" type="range" min="0" max="${vol.n - 1}" value="${slice}"></div>` : ''}<p id="tip" role="status"><b>${ct ? `${win.name}：按住放大，輕點圈選` : '按住放大，輕點圈選'}</b></p><div class="row"><button id="inv" aria-pressed="false">黑白反轉</button><button id="hint">提示 −10</button></div>`);
   if (ct) { const r = $('sl'), f = () => { slice = +r.value; $('sv').textContent = `${slice + 1} / ${vol.n}`; paintSlice(); }; r.oninput = f; f(); }
   $('inv').onclick = () => { inv ^= 1; $('inv').setAttribute('aria-pressed', !!inv); draw(); };
   $('hint').onclick = () => { s.hint = 1; refresh(); $('tip').textContent = P().hint; $('hint').disabled = true; };
@@ -1643,12 +1644,31 @@ function finish() {
 
 /* ---------- 操作 ---------- */
 const at = e => { const r = cv.getBoundingClientRect(); return [Math.min(cv.width, Math.max(0, (e.clientX - r.left) * cv.width / r.width)), Math.min(cv.height, Math.max(0, (e.clientY - r.top) * cv.height / r.height))]; };
-let down = 0;
-cv.onpointerdown = e => { if (mode !== 'read') return; down = 1; try { cv.setPointerCapture(e.pointerId); } catch { } cur = at(e); draw(); };
-cv.onpointermove = e => { if (down && mode === 'read') { cur = at(e); draw(); } };
-cv.onpointerup = e => { if (!down) return; down = 0; if (mode === 'read') { cur = at(e); mark(); } };
-cv.onpointercancel = () => { down = 0; cur = null; draw(); };
-cv.oncontextmenu = e => e.preventDefault();
+/* 輕點才圈選；按住超過 HOLD 毫秒或手指移動，就只是放大鏡，放開不扣分 */
+const HOLD = 280, SLOP = 10;
+let down = null;
+const lift = () => { if (down) clearTimeout(down.t); down = null; cur = null; draw(); };
+const zoom = () => { if (!down || mode !== 'read') return; down.zoom = 1; cur = down.p; draw(); };
+cv.onpointerdown = e => {
+  if (mode !== 'read' || e.button > 0) return;
+  if (down) { down.zoom = 1; return; }  // 第二根手指不算輕點
+  try { cv.setPointerCapture(e.pointerId); } catch { }
+  down = { id: e.pointerId, x: e.clientX, y: e.clientY, p: at(e), zoom: 0, at: performance.now(), t: setTimeout(zoom, HOLD) };
+};
+cv.onpointermove = e => {
+  if (!down || e.pointerId !== down.id) return; down.p = at(e);
+  if (down.zoom || Math.hypot(e.clientX - down.x, e.clientY - down.y) > SLOP) zoom();
+};
+cv.onpointerup = e => {
+  if (!down || e.pointerId !== down.id) return;
+  const tap = !down.zoom && performance.now() - down.at < HOLD, p = down.p; lift();
+  if (tap && mode === 'read') { cur = p; mark(); }
+};
+cv.onpointercancel = e => { if (down && e.pointerId === down.id) lift(); };
+/* iPhone 長按會選取文字、跳出選單：在影像上直接擋掉 */
+cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+$('play').addEventListener('selectstart', e => e.preventDefault());
+$('play').oncontextmenu = e => e.preventDefault();
 cv.onkeydown = e => {
   if (mode !== 'read') return; const k = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[e.key];
   if (k) { e.preventDefault(); cur = cur || [cv.width / 2, cv.height / 2]; cur = [Math.min(cv.width, Math.max(0, cur[0] + k[0])), Math.min(cv.height, Math.max(0, cur[1] + k[1]))]; draw(); } else if (e.key === 'Enter' && cur) mark();
